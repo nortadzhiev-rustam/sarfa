@@ -25,6 +25,7 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: number
       {name === 'plus' && <Path d="M12 5v14M5 12h14" {...p} />}
       {name === 'left' && <Path d="M15 5l-7 7 7 7" {...p} />}
       {name === 'right' && <Path d="M9 5l7 7-7 7" {...p} />}
+      {name === 'down' && <Path d="M5 9l7 7 7-7" {...p} />}
       {name === 'paste' && <Path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M9 12h6M9 16h4" {...p} />}
       {name === 'trash' && <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...p} />}
       {name === 'check' && <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} />}

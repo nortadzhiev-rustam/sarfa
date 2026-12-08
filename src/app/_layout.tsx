@@ -1,8 +1,9 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { HeaderButton } from '@/components/ui';
 import { migrate } from '@/db/migrate';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
@@ -28,6 +29,15 @@ function DataGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Modals get an explicit "Отмена": swiping a sheet down is not discoverable, and
+ * Android shows the modal full screen.
+ */
+const modal = {
+  presentation: 'modal' as const,
+  headerLeft: () => <HeaderButton label="Отмена" onPress={() => router.back()} />,
+};
+
 export default function RootLayout() {
   const t = useTheme();
   return (
@@ -43,9 +53,9 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="add" options={{ presentation: 'modal', title: 'Новая запись' }} />
-          <Stack.Screen name="import" options={{ presentation: 'modal', title: 'Вставить заметку' }} />
-          <Stack.Screen name="goal" options={{ presentation: 'modal', title: 'Цель накоплений' }} />
+          <Stack.Screen name="add" options={{ ...modal, title: 'Новая запись' }} />
+          <Stack.Screen name="import" options={{ ...modal, title: 'Вставить заметку' }} />
+          <Stack.Screen name="goal" options={{ ...modal, title: 'Цель накоплений' }} />
         </Stack>
       </DataGate>
     </SQLiteProvider>

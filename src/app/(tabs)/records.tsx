@@ -2,13 +2,22 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Dot, Fab, MonthSwitcher, Segmented } from '@/components/ui';
+import { Dot, EmptyState, Fab, MonthSwitcher, Segmented } from '@/components/ui';
 import { dayLabel, money } from '@/lib/format';
 import type { MoneyRecord, RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
 
 type Filter = 'all' | RecordKind;
+
+const SIGN: Record<RecordKind, string> = { income: '+', expense: '−', saving: '→ ' };
+
+const EMPTY_TITLE: Record<Filter, string> = {
+  all: 'В этом месяце записей нет',
+  expense: 'В этом месяце расходов нет',
+  income: 'В этом месяце доходов нет',
+  saving: 'В этом месяце накоплений нет',
+};
 
 export default function RecordsScreen() {
   const t = useTheme();
@@ -21,11 +30,15 @@ export default function RecordsScreen() {
     const list = filter === 'all' ? records : records.filter((r) => r.kind === filter);
     const byDay = new Map<string, MoneyRecord[]>();
     for (const r of list) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
-    return [...byDay.entries()].map(([date, data]) => ({
-      title: dayLabel(date),
-      total: data.reduce((s, r) => s + (r.kind === 'income' ? r.amount : -r.amount), 0),
-      data,
-    }));
+    return [...byDay.entries()].map(([date, data]) => {
+      // "Все" shows the day's net; a single type shows its plain sum with the same sign as its rows.
+      const total =
+        filter === 'all'
+          ? data.reduce((s, r) => s + (r.kind === 'income' ? r.amount : -r.amount), 0)
+          : data.reduce((s, r) => s + r.amount, 0);
+      const sign = filter === 'all' ? (total > 0 ? '+' : '') : SIGN[filter];
+      return { title: dayLabel(date), totalText: sign + money(total), data };
+    });
   }, [records, filter]);
 
   const colorOf = (r: MoneyRecord) =>
@@ -44,7 +57,7 @@ export default function RecordsScreen() {
             { value: 'all', label: 'Все' },
             { value: 'expense', label: 'Расходы' },
             { value: 'income', label: 'Доходы' },
-            { value: 'saving', label: 'Копилка' },
+            { value: 'saving', label: 'Накопления' },
           ]}
         />
       </View>
@@ -55,21 +68,24 @@ export default function RecordsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 110 }}
         stickySectionHeadersEnabled={false}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: t.muted }]}>
-            Записей нет. Нажмите «+», чтобы добавить, или вставьте заметку на вкладке «Обзор».
-          </Text>
+          <EmptyState
+            icon="list"
+            title={EMPTY_TITLE[filter]}
+            text="Добавьте запись или вставьте заметку со списком трат."
+            action={{
+              label: 'Добавить',
+              onPress: () => router.push(filter === 'all' ? '/add' : { pathname: '/add', params: { kind: filter } }),
+            }}
+          />
         }
         renderSectionHeader={({ section }) => (
           <View style={styles.dayHead}>
             <Text style={[styles.day, { color: t.ink }]}>{section.title}</Text>
-            <Text style={{ color: t.muted, fontVariant: ['tabular-nums'] }}>
-              {section.total > 0 ? '+' : ''}
-              {money(section.total)}
-            </Text>
+            <Text style={{ color: t.muted, fontVariant: ['tabular-nums'] }}>{section.totalText}</Text>
           </View>
         )}
         renderItem={({ item }) => {
-          const sign = item.kind === 'income' ? '+' : item.kind === 'saving' ? '→ ' : '−';
+          const sign = SIGN[item.kind];
           const color = item.kind === 'income' ? t.income : item.kind === 'saving' ? t.saving : t.ink;
           return (
             <Pressable
@@ -104,5 +120,4 @@ const styles = StyleSheet.create({
   day: { fontSize: 15, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth },
   amt: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 15, paddingHorizontal: 24 },
 });

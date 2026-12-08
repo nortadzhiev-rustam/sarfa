@@ -19,6 +19,8 @@ const light = {
   line: '#e1e9e6',
   accent: brand.green,
   onAccent: '#ffffff',
+  /** Active tab, header buttons and links */
+  tint: brand.green,
   income: '#2f8a3e',
   expense: '#c8442f',
   saving: '#1f6fb2',
@@ -31,8 +33,10 @@ const dark: typeof light = {
   ink: '#e8f1ee',
   muted: '#93a8a3',
   line: '#24332f',
-  accent: '#2d8f78',
+  // Dark enough for white text to pass WCAG AA (5.2:1); '#2d8f78' was 3.9:1.
+  accent: '#247a66',
   onAccent: '#ffffff',
+  tint: '#8fdc7e',
   income: '#8fdc7e',
   expense: '#ff9a88',
   saving: '#8cc8ff',

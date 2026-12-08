@@ -47,16 +47,19 @@ export default function ImportScreen() {
           Каждая строка — «сумма смн - описание». Строки «Доходы», «Накопления» или «Расходы» переключают тип для строк под ними.
         </Text>
 
-        <Segmented
-          options={[
-            { value: 'expense', label: 'Расходы' },
-            { value: 'income', label: 'Доходы' },
-            { value: 'saving', label: 'Накопления' },
-          ]}
-          value={kind}
-          onChange={setKind}
-          colors={{ expense: t.expense, income: t.income, saving: t.saving }}
-        />
+        <View style={{ gap: 8 }}>
+          <Text style={[styles.label, { color: t.muted }]}>Тип строк без заголовка</Text>
+          <Segmented
+            options={[
+              { value: 'expense', label: 'Расходы' },
+              { value: 'income', label: 'Доходы' },
+              { value: 'saving', label: 'Накопления' },
+            ]}
+            value={kind}
+            onChange={setKind}
+            colors={{ expense: t.expense, income: t.income, saving: t.saving }}
+          />
+        </View>
 
         <TextInput
           value={text}
@@ -115,6 +118,9 @@ export default function ImportScreen() {
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 14, paddingBottom: 40 },
   area: { borderWidth: 1, borderRadius: 12, padding: 14, minHeight: 180, fontSize: 16, lineHeight: 24 },
-  h:{ fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, minHeight: 50 },
+  dateBtn: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
+  h: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  label: { fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

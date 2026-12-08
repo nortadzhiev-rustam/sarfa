@@ -30,9 +30,9 @@ export default function CategoriesScreen() {
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 8 }}>
             <Text style={[styles.title, { color: t.ink }]}>Категории</Text>
-            <Text style={{ color: t.muted, fontSize: 15 }}>
-              Ключевые слова — через запятую, достаточно начала слова: «рассроч» найдёт «рассрочка». При совпадении
-              нескольких побеждает самое длинное слово.
+            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+              Запись попадает в категорию по ключевым словам в описании. Пишите их через запятую, хватит начала
+              слова: «рассроч» найдёт «рассрочка».
             </Text>
             <Segmented
               options={[
@@ -44,6 +44,7 @@ export default function CategoriesScreen() {
             />
           </View>
         }
+        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         renderItem={({ item }) => (
           <CategoryRow
             category={item}
@@ -88,17 +89,26 @@ function CategoryRow({
     ]);
   }
 
-  const input = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }];
+  // Fields sit on the page colour inside a tinted card, like a grouped form.
+  const input = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }];
 
   return (
-    <View style={[styles.row, { borderColor: t.line }]}>
+    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
       <View style={styles.top}>
         <Pressable
           onPress={onToggleColor}
-          style={[styles.swatch, { backgroundColor: c.color, borderColor: t.line }]}
+          style={({ pressed }) => [
+            styles.swatchBtn,
+            { borderColor: colorOpen ? t.ink : t.line, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 },
+          ]}
           accessibilityRole="button"
           accessibilityLabel={`Цвет категории ${c.name}`}
-        />
+          accessibilityHint="Открывает выбор цвета"
+          accessibilityState={{ expanded: colorOpen }}
+        >
+          <View style={[styles.swatch, { backgroundColor: c.color }]} />
+          <Icon name="down" size={14} color={t.muted} />
+        </Pressable>
         {c.isOther ? (
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.ink, fontSize: 17, fontWeight: '600' }}>Прочее</Text>
@@ -111,7 +121,7 @@ function CategoryRow({
               onChangeText={(name) => update(c.id, { name: name.trim() ? name : 'Без названия' })}
               autoFocus={autoFocus}
               selectTextOnFocus={autoFocus}
-              style={[input, { flex: 1, fontWeight: '600' }]}
+              style={[input, { flex: 1, fontWeight: '600', fontSize: 17 }]}
               accessibilityLabel="Название категории"
             />
             <Pressable onPress={confirmDelete} style={styles.del} accessibilityRole="button" accessibilityLabel={`Удалить ${c.name}`}>
@@ -122,15 +132,19 @@ function CategoryRow({
       </View>
 
       {!c.isOther && (
-        <TextInput
-          defaultValue={c.keywords}
-          onChangeText={(keywords) => update(c.id, { keywords })}
-          placeholder="ключевые, слова"
-          placeholderTextColor={t.muted}
-          autoCapitalize="none"
-          style={[input, { marginTop: 8, fontSize: 15 }]}
-          accessibilityLabel={`Ключевые слова: ${c.name}`}
-        />
+        <>
+          <Text style={[styles.kwLabel, { color: t.muted }]}>Ключевые слова</Text>
+          <TextInput
+            defaultValue={c.keywords}
+            onChangeText={(keywords) => update(c.id, { keywords })}
+            placeholder="например: такси, автобус"
+            placeholderTextColor={t.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={[input, { fontSize: 15 }]}
+            accessibilityLabel={`Ключевые слова: ${c.name}`}
+          />
+        </>
       )}
 
       {colorOpen && (
@@ -139,12 +153,14 @@ function CategoryRow({
             <Pressable
               key={p}
               onPress={() => update(c.id, { color: p })}
-              style={[styles.pal, { backgroundColor: p, borderColor: p === c.color ? t.ink : 'transparent' }]}
+              style={styles.palCell}
               accessibilityRole="radio"
               accessibilityState={{ selected: p === c.color }}
               accessibilityLabel={`Цвет ${p}`}
             >
-              {p === c.color && <Icon name="check" size={18} color="#fff" />}
+              <View style={[styles.pal, { backgroundColor: p, borderColor: p === c.color ? t.ink : 'transparent' }]}>
+                {p === c.color && <Icon name="check" size={16} color="#fff" />}
+              </View>
             </Pressable>
           ))}
         </View>
@@ -155,11 +171,23 @@ function CategoryRow({
 
 const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  row: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  swatch: { width: 44, height: 44, borderRadius: 12, borderWidth: 1 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  swatchBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 44,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  swatch: { width: 24, height: 24, borderRadius: 12 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
-  del: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
-  pal: { width: 40, height: 40, borderRadius: 20, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  kwLabel: { fontSize: 13, marginTop: 10, marginBottom: 6, marginLeft: 2 },
+  del: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // 8 columns: the 15 colours sit in two even rows instead of 7 + 7 + 1.
+  palette: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  palCell: { width: '12.5%', height: 44, alignItems: 'center', justifyContent: 'center' },
+  pal: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
 });
