@@ -2,17 +2,19 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui';
-import { fmt, money, parseAmount } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { parseAmount } from '@/lib/format';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
 
 export default function GoalScreen() {
   const t = useTheme();
-  const goal = useData((s) => s.goal);
-  const saved = useData((s) => s.savedAllTime);
-  const setGoal = useData((s) => s.setGoal);
+  const { s, money, amountInput, symbol } = useI18n();
+  const goal = useData((st) => st.goal);
+  const saved = useData((st) => st.savedAllTime);
+  const setGoal = useData((st) => st.setGoal);
   const [name, setName] = useState(goal.name);
-  const [amountText, setAmountText] = useState(goal.amount ? fmt(goal.amount).replace(/ /g, ' ') : '');
+  const [amountText, setAmountText] = useState(goal.amount ? amountInput(goal.amount) : '');
   const amount = amountText.trim() ? parseAmount(amountText) : 0;
   const valid = Number.isFinite(amount) && amount >= 0;
 
@@ -23,10 +25,10 @@ export default function GoalScreen() {
   }
 
   function confirmRemove() {
-    Alert.alert('Убрать цель?', 'Накопления останутся, пропадут только название и сумма цели.', [
-      { text: 'Отмена', style: 'cancel' },
+    Alert.alert(s.goal.removeTitle, s.goal.removeText, [
+      { text: s.common.cancel, style: 'cancel' },
       {
-        text: 'Убрать',
+        text: s.goal.remove,
         style: 'destructive',
         onPress: async () => {
           await setGoal({ name: '', amount: 0 });
@@ -39,10 +41,17 @@ export default function GoalScreen() {
   const input = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }];
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }}>
-      <Text style={{ color: t.muted, fontSize: 15 }}>Сейчас отложено всего {money(saved)}.</Text>
-      <Text style={[styles.label, { color: t.muted }]}>Цель</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Например, ноутбук" placeholderTextColor={t.muted} style={input} />
-      <Text style={[styles.label, { color: t.muted }]}>Сумма цели, смн</Text>
+      <Text style={{ color: t.muted, fontSize: 15 }}>{s.goal.savedSoFar(money(saved))}</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{s.goal.name}</Text>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder={s.goal.namePlaceholder}
+        placeholderTextColor={t.muted}
+        style={input}
+        accessibilityLabel={s.goal.name}
+      />
+      <Text style={[styles.label, { color: t.muted }]}>{s.goal.amount(symbol)}</Text>
       <TextInput
         value={amountText}
         onChangeText={setAmountText}
@@ -50,10 +59,11 @@ export default function GoalScreen() {
         placeholderTextColor={t.muted}
         keyboardType="decimal-pad"
         style={input}
+        accessibilityLabel={s.goal.amount(symbol)}
       />
-      {!valid && <Text style={{ color: t.danger }}>Введите сумму числом</Text>}
-      <Button label="Сохранить" icon="check" onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
-      {goal.amount > 0 && <Button label="Убрать цель" icon="trash" kind="danger" onPress={confirmRemove} />}
+      {!valid && <Text style={{ color: t.danger }}>{s.goal.invalid}</Text>}
+      <Button label={s.common.save} icon="check" onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
+      {goal.amount > 0 && <Button label={s.goal.removeGoal} icon="trash" kind="danger" onPress={confirmRemove} />}
     </ScrollView>
   );
 }

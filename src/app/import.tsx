@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateField } from '@/components/DateField';
 import { Button, Dot, Segmented } from '@/components/ui';
-import { money, plural, today } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { today } from '@/lib/format';
 import { parseNote } from '@/lib/parse';
 import type { RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
@@ -13,18 +14,23 @@ import { useTheme } from '@/theme';
 
 export default function ImportScreen() {
   const t = useTheme();
-  const categories = useData((s) => s.categories);
-  const guess = useData((s) => s.guess);
-  const addRecords = useData((s) => s.addRecords);
+  const { s, currency, money, withSymbol, categoryName } = useI18n();
+  const categories = useData((st) => st.categories);
+  const guess = useData((st) => st.guess);
+  const addRecords = useData((st) => st.addRecords);
   const [text, setText] = useState('');
   const [kind, setKind] = useState<RecordKind>('expense');
   const [date, setDate] = useState(today());
 
-  const parsed = useMemo(() => parseNote(text, kind), [text, kind]);
+  const parsed = useMemo(() => parseNote(text, kind, currency), [text, kind, currency]);
   const rows = parsed.items.map((i) => ({
     ...i,
+    label: i.label || s.common.noDescription,
     categoryId: i.kind === 'saving' ? null : guess(i.label, i.kind),
   }));
+  // "сумма смн - описание", "$amount - description"…
+  const pattern = `${withSymbol(s.note.amountWord)} - ${s.note.descriptionWord}`;
+  const placeholder = ['150', '88', '58'].map((n, i) => `${withSymbol(n)} - ${s.note.examples[i]}`).join('\n');
   const total = rows.reduce((s, r) => s + (r.kind === 'income' ? r.amount : -r.amount), 0);
 
   async function paste() {
@@ -43,17 +49,15 @@ export default function ImportScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: t.muted, fontSize: 15 }}>
-          Каждая строка — «сумма смн - описание». Строки «Доходы», «Накопления» или «Расходы» переключают тип для строк под ними.
-        </Text>
+        <Text style={{ color: t.muted, fontSize: 15 }}>{s.note.hint(pattern)}</Text>
 
         <View style={{ gap: 8 }}>
-          <Text style={[styles.label, { color: t.muted }]}>Тип строк без заголовка</Text>
+          <Text style={[styles.label, { color: t.muted }]}>{s.note.defaultKind}</Text>
           <Segmented
             options={[
-              { value: 'expense', label: 'Расходы' },
-              { value: 'income', label: 'Доходы' },
-              { value: 'saving', label: 'Накопления' },
+              { value: 'expense', label: s.kinds.expense },
+              { value: 'income', label: s.kinds.income },
+              { value: 'saving', label: s.kinds.saving },
             ]}
             value={kind}
             onChange={setKind}
@@ -65,20 +69,20 @@ export default function ImportScreen() {
           value={text}
           onChangeText={setText}
           multiline
-          placeholder={'150 смн - телефон фактура\n88 смн - маркет\n58 смн - такси'}
+          placeholder={placeholder}
           placeholderTextColor={t.muted}
           style={[styles.area, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
           textAlignVertical="top"
-          accessibilityLabel="Текст заметки"
+          accessibilityLabel={s.note.noteText}
         />
-        <Button label="Вставить из буфера" icon="paste" kind="ghost" onPress={paste} />
+        <Button label={s.note.paste} icon="paste" kind="ghost" onPress={paste} />
 
-        <DateField value={date} onChange={setDate} prefix="Дата всех записей" />
+        <DateField value={date} onChange={setDate} prefix={s.note.dateAll} />
 
         {rows.length > 0 && (
           <View>
             <Text style={[styles.h, { color: t.ink }]}>
-              {rows.length} {plural(rows.length, 'запись', 'записи', 'записей')} · {total > 0 ? '+' : ''}
+              {s.recordCount(rows.length)} · {total > 0 ? '+' : ''}
               {money(total)}
             </Text>
             {rows.map((r, i) => {
@@ -90,7 +94,9 @@ export default function ImportScreen() {
                     <Text style={{ color: t.ink, fontSize: 16 }} numberOfLines={1}>
                       {r.label}
                     </Text>
-                    <Text style={{ color: t.muted, fontSize: 13 }}>{r.kind === 'saving' ? 'Накопления' : c?.name}</Text>
+                    <Text style={{ color: t.muted, fontSize: 13 }}>
+                      {r.kind === 'saving' ? s.kinds.saving : c ? categoryName(c) : ''}
+                    </Text>
                   </View>
                   <Text style={{ color: r.kind === 'income' ? t.income : r.kind === 'saving' ? t.saving : t.ink, fontWeight: '600' }}>
                     {money(r.amount)}
@@ -101,11 +107,11 @@ export default function ImportScreen() {
           </View>
         )}
         {parsed.skipped.length > 0 && (
-          <Text style={{ color: t.danger, fontSize: 14 }}>Не распознано: {parsed.skipped.join(' · ')}</Text>
+          <Text style={{ color: t.danger, fontSize: 14 }}>{s.note.notRecognized(parsed.skipped.join(' · '))}</Text>
         )}
 
         <Button
-          label={rows.length ? `Добавить ${rows.length} ${plural(rows.length, 'запись', 'записи', 'записей')}` : 'Добавить'}
+          label={rows.length ? s.note.addCount(rows.length) : s.common.add}
           icon="check"
           onPress={save}
           disabled={!rows.length}

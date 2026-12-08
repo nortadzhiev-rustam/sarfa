@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { addDays, dayLabel, today } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { addDays, today } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { DatePickerSheet } from './DatePickerSheet';
 import { Icon } from './Icon';
@@ -20,13 +21,14 @@ export function DateField({
   prefix?: string;
 }) {
   const t = useTheme();
+  const { s, dayLabel } = useI18n();
   const [open, setOpen] = useState(false);
   const label = dayLabel(value);
   const canGoLater = value < today();
 
   return (
     <View style={[styles.row, { borderColor: t.line, backgroundColor: t.card }]}>
-      <Pressable onPress={() => onChange(addDays(value, -1))} style={styles.step} accessibilityLabel="На день раньше">
+      <Pressable onPress={() => onChange(addDays(value, -1))} style={styles.step} accessibilityLabel={s.dateField.earlier}>
         <Icon name="left" color={t.ink} />
       </Pressable>
       <Pressable
@@ -34,8 +36,8 @@ export function DateField({
         disabled={Platform.OS === 'web'}
         style={({ pressed }) => [styles.label, { opacity: pressed ? 0.55 : 1 }]}
         accessibilityRole="button"
-        accessibilityLabel={`${prefix ?? 'Дата'}: ${label}`}
-        accessibilityHint="Открывает календарь"
+        accessibilityLabel={`${prefix ?? s.dateField.date}: ${label}`}
+        accessibilityHint={s.dateField.calendarHint}
       >
         {Platform.OS !== 'web' && <Icon name="calendar" size={18} color={t.muted} />}
         {prefix ? (
@@ -50,7 +52,7 @@ export function DateField({
       <Pressable
         onPress={() => canGoLater && onChange(addDays(value, 1))}
         style={[styles.step, { opacity: canGoLater ? 1 : 0.3 }]}
-        accessibilityLabel="На день позже"
+        accessibilityLabel={s.dateField.later}
         accessibilityState={{ disabled: !canGoLater }}
       >
         <Icon name="right" color={t.ink} />

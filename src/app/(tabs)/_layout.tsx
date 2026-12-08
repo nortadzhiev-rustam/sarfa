@@ -2,6 +2,7 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { DynamicColorIOS, Platform } from 'react-native';
+import { useI18n } from '@/i18n';
 import { useTabBar } from '@/store/useTabBar';
 import { palette, useTheme } from '@/theme';
 
@@ -19,6 +20,7 @@ const tintIOS = Platform.OS === 'ios' ? DynamicColorIOS({ light: palette.light.t
  */
 export default function TabLayout() {
   const t = useTheme();
+  const { s } = useI18n();
   const pathname = usePathname();
   const overDark = useTabBar((s) => s.overDark);
   // iOS picks unselected colours itself so they stay legible on glass; Android needs ours for dark mode.
@@ -39,15 +41,15 @@ export default function TabLayout() {
     >
       <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: t.bg }}>
         <NativeTabs.Trigger.Icon sf={{ default: 'chart.pie', selected: 'chart.pie.fill' }} md="donut_large" />
-        <NativeTabs.Trigger.Label>Обзор</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{s.tabs.overview}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="records" contentStyle={{ backgroundColor: t.bg }}>
         <NativeTabs.Trigger.Icon sf={{ default: 'list.bullet.rectangle', selected: 'list.bullet.rectangle.fill' }} md="list" />
-        <NativeTabs.Trigger.Label>Записи</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{s.tabs.records}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="categories" contentStyle={{ backgroundColor: t.bg }}>
         <NativeTabs.Trigger.Icon sf={{ default: 'tag', selected: 'tag.fill' }} md="sell" />
-        <NativeTabs.Trigger.Label>Категории</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{s.tabs.categories}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

@@ -1,14 +1,24 @@
+import { getLocales } from 'expo-localization';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { create } from 'zustand';
 import { repo, type NewRecord } from '@/db/repo';
 import { PALETTE } from '@/db/seed';
+import { DEFAULT_CURRENCY, isCurrency, type CurrencyCode } from '@/lib/currency';
 import { monthOf, today } from '@/lib/format';
+import { isLang, langFromLocales, type Lang } from '@/lib/lang';
 import { guessCategory, overrideKey } from '@/lib/parse';
 import type { Category, CategoryKind, Goal, MoneyRecord, Overrides } from '@/lib/types';
+
+/** The device's first supported language, used until the user picks one in Настройки. */
+const deviceLang = () => langFromLocales(getLocales().map((l) => l.languageTag));
 
 interface DataState {
   db: SQLiteDatabase | null;
   ready: boolean;
+  /** UI language: the stored choice, otherwise the device language, otherwise Russian */
+  lang: Lang;
+  /** Currency amounts are shown in; nothing is converted when it changes */
+  currency: CurrencyCode;
   /** Month on screen, YYYY-MM */
   month: string;
   categories: Category[];
@@ -31,11 +41,16 @@ interface DataState {
   saveRecord(id: number | null, item: NewRecord, rememberChoice: boolean): Promise<void>;
   deleteRecord(id: number): Promise<void>;
 
-  addCategory(kind: CategoryKind): Promise<string>;
+  /** Adds a category named `name` (in the current language) and returns its id. */
+  addCategory(kind: CategoryKind, name: string): Promise<string>;
   updateCategory(id: string, patch: Partial<Pick<Category, 'name' | 'color' | 'keywords'>>): Promise<void>;
   deleteCategory(id: string): Promise<void>;
 
   setGoal(goal: Goal): Promise<void>;
+  /** Switches the UI language at once and remembers it. */
+  setLang(lang: Lang): Promise<void>;
+  /** Switches the currency at once and remembers it. */
+  setCurrency(currency: CurrencyCode): Promise<void>;
 }
 
 const need = (db: SQLiteDatabase | null) => {
@@ -46,6 +61,8 @@ const need = (db: SQLiteDatabase | null) => {
 export const useData = create<DataState>((set, get) => ({
   db: null,
   ready: false,
+  lang: deviceLang(),
+  currency: DEFAULT_CURRENCY,
   month: monthOf(today()),
   categories: [],
   records: [],
@@ -55,6 +72,11 @@ export const useData = create<DataState>((set, get) => ({
 
   async init(db) {
     set({ db });
+    const prefs = await repo.prefs(db);
+    set({
+      lang: isLang(prefs.lang) ? prefs.lang : deviceLang(),
+      currency: isCurrency(prefs.currency) ? prefs.currency : DEFAULT_CURRENCY,
+    });
     await get().reload();
     set({ ready: true });
   },
@@ -107,14 +129,14 @@ export const useData = create<DataState>((set, get) => ({
     await get().reload();
   },
 
-  async addCategory(kind) {
+  async addCategory(kind, name) {
     const db = need(get().db);
     const ofKind = get().categories.filter((c) => c.kind === kind);
     const used = new Set(ofKind.map((c) => c.color.toLowerCase()));
     const color = PALETTE.find((p) => !used.has(p)) ?? PALETTE[ofKind.length % PALETTE.length];
     const maxSort = Math.max(0, ...ofKind.filter((c) => !c.isOther).map((c) => c.sort));
     const id = `${kind[0]}_${Date.now().toString(36)}`;
-    await repo.insertCategory(db, { id, kind, name: 'Новая категория', color, keywords: '', sort: maxSort + 1, isOther: false });
+    await repo.insertCategory(db, { id, kind, name, color, keywords: '', sort: maxSort + 1, isOther: false });
     await get().reload();
     return id;
   },
@@ -137,5 +159,15 @@ export const useData = create<DataState>((set, get) => ({
   async setGoal(goal) {
     await repo.setGoal(need(get().db), goal);
     set({ goal });
+  },
+
+  async setLang(lang) {
+    set({ lang });
+    await repo.setPref(need(get().db), 'lang', lang);
+  },
+
+  async setCurrency(currency) {
+    set({ currency });
+    await repo.setPref(need(get().db), 'currency', currency);
   },
 }));

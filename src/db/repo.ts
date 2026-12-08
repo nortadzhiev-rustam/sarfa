@@ -140,6 +140,19 @@ export const repo = {
     return { name: get('goal_name'), amount: Number(get('goal_amount')) || 0 };
   },
 
+  /** The stored language and currency codes; null until the user picks one in Настройки. */
+  async prefs(db: SQLiteDatabase): Promise<{ lang: string | null; currency: string | null }> {
+    const rows = await db.getAllAsync<{ key: string; value: string }>(
+      "SELECT * FROM settings WHERE key IN ('lang','currency')",
+    );
+    const get = (k: string) => rows.find((r) => r.key === k)?.value ?? null;
+    return { lang: get('lang'), currency: get('currency') };
+  },
+
+  async setPref(db: SQLiteDatabase, key: 'lang' | 'currency', value: string) {
+    await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, value);
+  },
+
   async setGoal(db: SQLiteDatabase, goal: Goal) {
     await db.withTransactionAsync(async () => {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('goal_name', ?)", goal.name);

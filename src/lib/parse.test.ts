@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guessCategory, parseNote } from './parse.ts';
+import { guessCategory, parseLine, parseNote } from './parse.ts';
 import { summarize } from './summary.ts';
 import { fmt, parseAmount, addMonths } from './format.ts';
 import type { Category, MoneyRecord } from './types.ts';
@@ -75,9 +75,64 @@ test('summary balance subtracts savings', () => {
 });
 
 test('formatting helpers', () => {
-  assert.equal(fmt(2795), '2 795');
-  assert.equal(fmt(12.5), '12,5');
+  assert.equal(fmt(2795, 'ru'), '2 795');
+  assert.equal(fmt(12.5, 'ru'), '12,5');
   assert.equal(parseAmount('1 586,50'), 1586.5);
   assert.ok(Number.isNaN(parseAmount('abc')));
   assert.equal(addMonths('2026-12', 1), '2027-01');
+});
+
+test('amounts typed in any language format parse the same', () => {
+  assert.equal(parseAmount('1586,5'), 1586.5);
+  assert.equal(parseAmount('1586.5'), 1586.5);
+  assert.equal(parseAmount('1,586.50'), 1586.5);
+  assert.equal(parseAmount('1.586,50'), 1586.5);
+  assert.equal(parseAmount('1,586'), 1586, 'three digits after the only separator group thousands');
+  assert.equal(parseAmount('12,'), 12);
+  assert.equal(parseAmount('1 234 567'), 1234567);
+  assert.ok(Number.isNaN(parseAmount('1,2345')));
+  assert.ok(Number.isNaN(parseAmount('12,5,1')));
+  assert.ok(Number.isNaN(parseAmount(',5')));
+  assert.ok(Number.isNaN(parseAmount('')));
+});
+
+test('a description starting with "с" keeps its first letter', () => {
+  assert.deepEqual(parseLine('150 салат'), { amount: 150, label: 'салат' });
+  assert.deepEqual(parseLine('20 сок'), { amount: 20, label: 'сок' });
+  assert.deepEqual(parseLine('150 с. - салат'), { amount: 150, label: 'салат' });
+  assert.deepEqual(parseLine('150 сомони кофе'), { amount: 150, label: 'кофе' });
+  assert.deepEqual(parseLine('150смн-такси'), { amount: 150, label: 'такси' });
+});
+
+test('a line without a description has an empty label', () => {
+  assert.deepEqual(parseLine('150 смн'), { amount: 150, label: '' });
+});
+
+test('the selected currency is recognised before or after the amount; somoni always is', () => {
+  assert.deepEqual(parseLine('$12.5 - coffee', 'USD'), { amount: 12.5, label: 'coffee' });
+  assert.deepEqual(parseLine('12$ coffee', 'USD'), { amount: 12, label: 'coffee' });
+  assert.deepEqual(parseLine('USD 40 - taxi', 'USD'), { amount: 40, label: 'taxi' });
+  assert.deepEqual(parseLine('150 ₽ - такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 руб. такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 р - такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 ремонт', 'RUB'), { amount: 150, label: 'ремонт' });
+  assert.deepEqual(parseLine('€9 - кофе', 'EUR'), { amount: 9, label: 'кофе' });
+  assert.deepEqual(parseLine('20000 soʻm - non', 'UZS'), { amount: 20000, label: 'non' });
+  assert.deepEqual(parseLine("20000 so'm - non", 'UZS'), { amount: 20000, label: 'non' });
+  assert.deepEqual(parseLine('20000 сум - нон', 'UZS'), { amount: 20000, label: 'нон' });
+  assert.deepEqual(parseLine('150 смн - такси', 'USD'), { amount: 150, label: 'такси' });
+  // Another currency's sign is not taken for the selected one: it stays in the label.
+  assert.deepEqual(parseLine('12 € coffee', 'USD'), { amount: 12, label: '€ coffee' });
+  // A word before the number is not a currency: the line is not an amount.
+  assert.equal(parseLine('с 1 по 5 декабря', 'TJS'), null);
+});
+
+test('a whole note in dollars parses with the selected currency', () => {
+  const { items, skipped } = parseNote('Income\n$5000 - salary\nExpenses\n$12.50 - coffee\n$40 taxi', 'expense', 'USD');
+  assert.equal(skipped.length, 0);
+  assert.deepEqual(items, [
+    { kind: 'income', amount: 5000, label: 'salary' },
+    { kind: 'expense', amount: 12.5, label: 'coffee' },
+    { kind: 'expense', amount: 40, label: 'taxi' },
+  ]);
 });
