@@ -2,7 +2,7 @@ import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName =
-  | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar';
+  | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'down' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar';
 
 /** Small stroke icons drawn with react-native-svg, so the app needs no icon font. */
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
