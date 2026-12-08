@@ -1,0 +1,183 @@
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Donut } from '@/components/Donut';
+import { Icon } from '@/components/Icon';
+import { Button, Card, Dot, Fab, MonthSwitcher } from '@/components/ui';
+import { fmt, money, plural } from '@/lib/format';
+import { summarize } from '@/lib/summary';
+import { useData } from '@/store/useData';
+import { brand, useTheme } from '@/theme';
+
+export default function SummaryScreen() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const records = useData((s) => s.records);
+  const categories = useData((s) => s.categories);
+  const goal = useData((s) => s.goal);
+  const savedAllTime = useData((s) => s.savedAllTime);
+  const s = useMemo(() => summarize(records, categories), [records, categories]);
+
+  const hasIncome = s.income > 0;
+  const negative = hasIncome && s.balance < 0;
+  const balanceNote = !hasIncome
+    ? 'Добавьте доходы, чтобы увидеть остаток'
+    : negative
+      ? 'Расходы и накопления больше доходов'
+      : `Потрачено ${Math.round((s.expense / s.income) * 100)}%, отложено ${Math.round((s.saving / s.income) * 100)}% дохода`;
+
+  const goalPct = goal.amount > 0 ? Math.min(1, savedAllTime / goal.amount) : 0;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
+        {/* Green summary band */}
+        <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: t.dark ? brand.greenDark : brand.green }]}>
+          <MonthSwitcher color={brand.lime} />
+
+          <Text style={styles.balLabel}>Остаток</Text>
+          <Text style={[styles.balance, negative && { color: brand.coral }]} numberOfLines={1} adjustsFontSizeToFit>
+            {hasIncome ? money(s.balance) : '—'}
+          </Text>
+          <Text style={styles.balNote}>{balanceNote}</Text>
+
+          <View style={styles.totals}>
+            <Total label="Доходы" value={s.income} color={brand.incomeOnGreen} />
+            <Total label="Расходы" value={s.expense} color={brand.expenseOnGreen} />
+            <Total label="Накопления" value={s.saving} color={brand.savingOnGreen} />
+          </View>
+
+          <View style={styles.donutWrap}>
+            <Donut
+              size={210}
+              track="rgba(255,255,255,0.12)"
+              slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color }))}
+              center={fmt(s.expense)}
+              caption="расходы, смн"
+              centerColor="#fff"
+              captionColor={brand.lime}
+            />
+          </View>
+
+          {s.expenseByCategory.length === 0 ? (
+            <Text style={styles.empty}>В этом месяце расходов пока нет</Text>
+          ) : (
+            s.expenseByCategory.map((c) => (
+              <View key={c.category.id} style={styles.catRow}>
+                <View style={styles.catTop}>
+                  <Dot color={c.category.color} size={13} />
+                  <Text style={styles.catName} numberOfLines={1}>
+                    {c.category.name} <Text style={styles.catCount}>· {c.count}</Text>
+                  </Text>
+                  <Text style={styles.catSum}>{money(c.sum)}</Text>
+                  <Text style={styles.catPct}>{c.share < 0.01 ? '<1' : Math.round(c.share * 100)}%</Text>
+                </View>
+                <View style={styles.bar}>
+                  <View style={{ width: `${c.share * 100}%`, height: '100%', backgroundColor: c.category.color }} />
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        <View style={styles.body}>
+          <Button label="Вставить заметку" icon="paste" kind="ghost" onPress={() => router.push('/import')} />
+
+          <Card>
+            <Text style={[styles.h2, { color: t.ink }]}>Доходы</Text>
+            {s.incomeByCategory.length === 0 ? (
+              <Text style={{ color: t.muted, marginTop: 6 }}>Доходов за этот месяц нет</Text>
+            ) : (
+              s.incomeByCategory.map((c) => (
+                <View key={c.category.id} style={[styles.incRow, { borderColor: t.line }]}>
+                  <Dot color={c.category.color} />
+                  <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
+                    {c.category.name}
+                  </Text>
+                  <Text style={{ color: t.income, fontWeight: '600', fontSize: 16 }}>+{money(c.sum)}</Text>
+                </View>
+              ))
+            )}
+          </Card>
+
+          <Pressable onPress={() => router.push('/goal')} accessibilityRole="button" accessibilityLabel="Изменить цель накоплений">
+            <Card>
+              <View style={styles.goalHead}>
+                <Icon name="target" color={t.saving} />
+                <Text style={[styles.h2, { color: t.ink, flex: 1 }]} numberOfLines={1}>
+                  {goal.name || 'Цель накоплений'}
+                </Text>
+                <Text style={{ color: t.muted }}>Изменить</Text>
+              </View>
+              {goal.amount > 0 ? (
+                <>
+                  <View style={[styles.goalBar, { backgroundColor: t.line }]}>
+                    <View style={{ width: `${goalPct * 100}%`, height: '100%', backgroundColor: t.saving, borderRadius: 6 }} />
+                  </View>
+                  <Text style={{ color: t.ink, fontSize: 16 }}>
+                    {savedAllTime >= goal.amount
+                      ? `Цель достигнута: ${money(savedAllTime)}`
+                      : `${fmt(savedAllTime)} из ${money(goal.amount)} · осталось ${money(goal.amount - savedAllTime)}`}
+                  </Text>
+                  <Text style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>Считаются все накопления, не только за этот месяц</Text>
+                </>
+              ) : (
+                <Text style={{ color: t.muted, marginTop: 6 }}>
+                  Отложено всего {money(savedAllTime)}. Нажмите, чтобы задать цель.
+                </Text>
+              )}
+            </Card>
+          </Pressable>
+
+          <Text style={{ color: t.muted, textAlign: 'center', fontSize: 13 }}>
+            {records.length} {plural(records.length, 'запись', 'записи', 'записей')} в этом месяце · данные хранятся на телефоне
+          </Text>
+        </View>
+      </ScrollView>
+      <Fab />
+    </View>
+  );
+}
+
+function Total({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={styles.totLabel}>{label}</Text>
+      <Text style={[styles.totValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+        {fmt(value)}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { paddingHorizontal: 20, paddingBottom: 24, alignItems: 'stretch' },
+  balLabel: { color: brand.lime, fontSize: 15, marginTop: 14 },
+  balance: { color: '#fff', fontSize: 46, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  balNote: { color: brand.lime, opacity: 0.8, fontSize: 14, marginTop: 2 },
+  totals: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 18,
+    paddingTop: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.25)',
+  },
+  totLabel: { color: brand.lime, fontSize: 13 },
+  totValue: { fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  donutWrap: { alignItems: 'center', marginVertical: 22 },
+  empty: { color: brand.lime, textAlign: 'center' },
+  catRow: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.16)' },
+  catTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  catName: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '500' },
+  catCount: { color: brand.lime, opacity: 0.75, fontSize: 13, fontWeight: '400' },
+  catSum: { color: '#fff', fontWeight: '600', fontSize: 16, fontVariant: ['tabular-nums'] },
+  catPct: { color: brand.lime, width: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  bar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden', marginTop: 7, marginLeft: 23 },
+  body: { padding: 16, gap: 14 },
+  h2: { fontSize: 19, fontWeight: '700' },
+  incRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalBar: { height: 12, borderRadius: 6, overflow: 'hidden', marginTop: 14, marginBottom: 8 },
+});

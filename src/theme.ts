@@ -1,0 +1,54 @@
+import { useColorScheme } from 'react-native';
+
+/** Brand colours carried over from the web page: deep green field, lime-white, coral. */
+export const brand = {
+  green: '#00463c',
+  greenDark: '#00352d',
+  lime: '#e6f5c8',
+  coral: '#ff6f59',
+  incomeOnGreen: '#bff0a8',
+  expenseOnGreen: '#ffb3a6',
+  savingOnGreen: '#a9d8ff',
+};
+
+const light = {
+  bg: '#ffffff',
+  card: '#f3f7f5',
+  ink: '#10201d',
+  muted: '#5b6d69',
+  line: '#e1e9e6',
+  accent: brand.green,
+  onAccent: '#ffffff',
+  income: '#2f8a3e',
+  expense: '#c8442f',
+  saving: '#1f6fb2',
+  danger: '#d23f2a',
+};
+
+const dark: typeof light = {
+  bg: '#0c1614',
+  card: '#14221f',
+  ink: '#e8f1ee',
+  muted: '#93a8a3',
+  line: '#24332f',
+  accent: '#2d8f78',
+  onAccent: '#ffffff',
+  income: '#8fdc7e',
+  expense: '#ff9a88',
+  saving: '#8cc8ff',
+  danger: '#ff7a66',
+};
+
+export type Theme = typeof light & { dark: boolean };
+
+export function useTheme(): Theme {
+  const scheme = useColorScheme();
+  return scheme === 'dark' ? { ...dark, dark: true } : { ...light, dark: false };
+}
+
+export const font = {
+  title: { fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.5 },
+  h2: { fontSize: 20, fontWeight: '700' as const },
+  body: { fontSize: 16 },
+  small: { fontSize: 13 },
+};
