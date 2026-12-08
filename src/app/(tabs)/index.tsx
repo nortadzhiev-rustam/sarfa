@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Donut } from '@/components/Donut';
+import { Fab } from '@/components/Fab';
 import { Icon } from '@/components/Icon';
-import { Button, Card, Dot, Fab, MonthSwitcher } from '@/components/ui';
+import { Button, Card, Dot, MonthSwitcher } from '@/components/ui';
 import { fmt, money, plural } from '@/lib/format';
 import { summarize } from '@/lib/summary';
 import { useData } from '@/store/useData';
@@ -29,14 +30,17 @@ export default function SummaryScreen() {
 
   const goalPct = goal.amount > 0 ? Math.min(1, savedAllTime / goal.amount) : 0;
   const heroBg = t.dark ? brand.greenDark : brand.green;
+  // On iOS the scroll view is inset by the safe area (status bar above, glass tab bar below);
+  // elsewhere the band clears the status bar itself and NativeTabs keeps content above the tab bar.
+  const heroTop = Platform.OS === 'ios' ? 8 : insets.top + 8;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {/* Green behind the top half, so pulling the list down shows green, not a white gap. */}
       <View style={[styles.backdrop, { backgroundColor: heroBg }]} />
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentInsetAdjustmentBehavior="automatic">
         {/* Green summary band */}
-        <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: heroBg }]}>
+        <View style={[styles.hero, { paddingTop: heroTop, backgroundColor: heroBg }]}>
           <MonthSwitcher color={brand.lime} />
 
           <Text style={styles.balLabel}>Остаток</Text>

@@ -9,7 +9,16 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with Expo Go. Everything the app uses (expo-sqlite, react-native-svg, expo-clipboard, expo-haptics) is bundled in Expo Go, so no development build is needed yet.
+Scan the QR code with Expo Go. Everything the app uses (expo-sqlite, react-native-svg, expo-clipboard, expo-haptics, @expo/ui, expo-glass-effect, expo-splash-screen) is bundled in Expo Go, so no development build is needed yet. Expo Go shows its own loading screen, though: to see the app's splash, use a development or release build.
+
+## iOS 26 Liquid Glass
+
+- **Tab bar**: `NativeTabs` (system tab bar). On iOS 26+ it is the floating Liquid Glass bar and shrinks while scrolling down; older iOS gets the classic tab bar and Android a Material 3 navigation bar. Icons are SF Symbols on iOS and Material Symbols on Android.
+- **"+" button**: on iOS 26+ an `@expo/ui` SwiftUI button with the prominent glass style, tinted lime, kept just above the tab bar. Older iOS, Android and web draw the lime circle.
+- **Date sheet**: the `@expo/ui` sheet keeps the system glass background on iOS 26+, and "Готово" is a prominent glass button.
+- Tab screens run under the floating tab bar on iOS, so each tab's list uses `contentInsetAdjustmentBehavior="automatic"` to scroll clear of it.
+
+The splash is the brand donut on deep green (`#00463c`, `#00352d` in dark mode). It stays up until the first data load and then fades into the summary band. Its source is `assets/splash-icon.svg`.
 
 ```bash
 npm run typecheck   # tsc --noEmit
@@ -35,7 +44,8 @@ src/
   db/                  migrate.ts (PRAGMA user_version migrations), repo.ts (queries), seed.ts
   store/useData.ts     Zustand store: current month, records, categories, overrides, goal
   lib/                 parse.ts (note parser + categoriser), summary.ts, format.ts (no Intl dependency)
-  components/          Donut (react-native-svg), Icon, ui (Segmented, Button, Fab, MonthSwitcher, Card)
+  components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card),
+                       Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet)
 ```
 
 Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overrides` (remembered manual category choices), `settings` (savings goal).
@@ -50,4 +60,4 @@ Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overri
 
 - Export/backup (CSV via expo-sharing, or a JSON backup file).
 - Sync to a backend once you want the data on more than one device.
-- App icon and splash in the brand green (#00463c).
+- App icon in the brand green (#00463c), using the splash donut; `assets/icon.png` is still the Expo template icon.

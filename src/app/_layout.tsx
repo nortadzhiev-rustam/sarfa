@@ -1,12 +1,18 @@
 import { router, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
+import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { HeaderButton } from '@/components/ui';
 import { migrate } from '@/db/migrate';
 import { useData } from '@/store/useData';
-import { useTheme } from '@/theme';
+import { useTheme, type Theme } from '@/theme';
+
+// Keep the brand splash (app.json) up until the first data load, then fade into the green summary band.
+SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 250, fade: true });
 
 /** Hands the opened database to the store and waits for the first load. */
 function DataGate({ children }: { children: ReactNode }) {
@@ -19,7 +25,12 @@ function DataGate({ children }: { children: ReactNode }) {
     init(db);
   }, [db, init]);
 
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+
   if (!ready) {
+    // The native splash still covers this; only web, which has no splash, shows the spinner.
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
         <ActivityIndicator color={t.accent} />
@@ -27,6 +38,17 @@ function DataGate({ children }: { children: ReactNode }) {
     );
   }
   return <>{children}</>;
+}
+
+/** Navigation theme in the app's palette, so native tab and header chrome matches the screens. */
+function useNavigationTheme(t: Theme) {
+  return useMemo(() => {
+    const base = t.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: { ...base.colors, primary: t.tint, background: t.bg, card: t.bg, text: t.ink, border: t.line },
+    };
+  }, [t.dark, t.tint, t.bg, t.ink, t.line]);
 }
 
 /**
@@ -40,24 +62,27 @@ const modal = {
 
 export default function RootLayout() {
   const t = useTheme();
+  const navTheme = useNavigationTheme(t);
   return (
-    <SQLiteProvider databaseName="sarfa.db" onInit={migrate}>
-      <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <DataGate>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: t.bg },
-            headerTintColor: t.ink,
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: t.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="add" options={{ ...modal, title: 'Новая запись' }} />
-          <Stack.Screen name="import" options={{ ...modal, title: 'Вставить заметку' }} />
-          <Stack.Screen name="goal" options={{ ...modal, title: 'Цель накоплений' }} />
-        </Stack>
-      </DataGate>
-    </SQLiteProvider>
+    <ThemeProvider value={navTheme}>
+      <SQLiteProvider databaseName="sarfa.db" onInit={migrate}>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <DataGate>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: t.bg },
+              headerTintColor: t.ink,
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: t.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="add" options={{ ...modal, title: 'Новая запись' }} />
+            <Stack.Screen name="import" options={{ ...modal, title: 'Вставить заметку' }} />
+            <Stack.Screen name="goal" options={{ ...modal, title: 'Цель накоплений' }} />
+          </Stack>
+        </DataGate>
+      </SQLiteProvider>
+    </ThemeProvider>
   );
 }

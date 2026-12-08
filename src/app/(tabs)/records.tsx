@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Dot, EmptyState, Fab, MonthSwitcher, Segmented } from '@/components/ui';
+import { Fab } from '@/components/Fab';
+import { Dot, EmptyState, MonthSwitcher, Segmented } from '@/components/ui';
 import { dayLabel, money } from '@/lib/format';
 import type { MoneyRecord, RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
@@ -65,6 +66,8 @@ export default function RecordsScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(r) => String(r.id)}
+        // iOS: scrolls clear of the glass tab bar, which floats over the screen.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 110 }}
         stickySectionHeadersEnabled={false}
         ListEmptyComponent={
