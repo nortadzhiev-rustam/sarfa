@@ -2,13 +2,24 @@
   "expo": {
     "name": "Сарфа",
     "slug": "sarfa",
+    "owner": "rustamnortadzhiev",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "tj.sarfa.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "tj.sarfa.app",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png"
+      },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ExpoLocalization_supportsRTL": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -45,6 +56,11 @@
         }
       ]
     ],
-    "scheme": "sarfa"
+    "scheme": "sarfa",
+    "extra": {
+      "eas": {
+        "projectId": "d2537bfd-1b22-4c36-bea4-d7d019691502"
+      }
+    }
   }
 }

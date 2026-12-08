@@ -71,10 +71,13 @@ export default function AddScreen() {
   const categoryId = catKind ? (manualCat && kindCats.some((c) => c.id === manualCat) ? manualCat : autoCat) : null;
   const valid = Number.isFinite(amount) && amount > 0;
 
-  /** Typing "150 такси" in the description fills both fields. */
+  /**
+   * Typing "150 такси" in the description fills both fields. It waits for a character that can't
+   * belong to the number, so "12.50 кофе" isn't split at the "." into 12 and "50 кофе".
+   */
   function onLabelChange(text: string) {
     const p = !amountText && /^\d/.test(text) ? parseLine(text, currency) : null;
-    if (p && /\D/.test(text.trim())) {
+    if (p && /[^\d\s.,]/.test(text)) {
       setAmountText(amountInput(p.amount));
       setLabel(p.label);
     } else setLabel(text);
@@ -128,7 +131,7 @@ export default function AddScreen() {
         />
 
         {/* Neutral line until there is an amount: a red line on an empty field reads as an error. */}
-        <View style={[styles.amountBox, { borderColor: valid ? accent : t.line }]}>
+        <View style={[styles.amountBox, symbolBefore && styles.amountBoxPrefixed, { borderColor: valid ? accent : t.line }]}>
           {symbolBefore && <Text style={[styles.cur, styles.curBefore, { color: t.muted }]}>{symbol}</Text>}
           <TextInput
             value={amountText}
@@ -216,8 +219,11 @@ const styles = StyleSheet.create({
   amountBox: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 2, paddingBottom: 4 },
   amount: { flex: 1, fontSize: 44, fontWeight: '700', fontVariant: ['tabular-nums'], paddingVertical: 4 },
   cur: { fontSize: 20, fontWeight: '600' },
+  // An empty TextInput reports no usable baseline, so with "$" first the row aligns to the bottom
+  // instead, and the sign is lifted onto the number's baseline.
+  amountBoxPrefixed: { alignItems: 'flex-end' },
   // "$" before the number, as English writes it
-  curBefore: { marginRight: 4 },
+  curBefore: { marginRight: 4, marginBottom: 12 },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, minHeight: 50, fontSize: 17 },
   label: { fontSize: 14, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

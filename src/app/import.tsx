@@ -69,6 +69,9 @@ export default function ImportScreen() {
           value={text}
           onChangeText={setText}
           multiline
+          // Notes are amounts and abbreviations ("смн"): autocorrect would rewrite them.
+          autoCorrect={false}
+          spellCheck={false}
           placeholder={placeholder}
           placeholderTextColor={t.muted}
           style={[styles.area, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
