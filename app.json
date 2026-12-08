@@ -25,7 +25,19 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#00463c",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#00352d",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ]
     ],
     "scheme": "sarfa"
   }

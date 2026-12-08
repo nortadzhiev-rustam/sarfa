@@ -26,6 +26,8 @@ export default function CategoriesScreen() {
         data={list}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
+        // iOS: scrolls clear of the glass tab bar, which floats over the screen.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 8 }}>

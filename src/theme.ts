@@ -45,6 +45,12 @@ const dark: typeof light = {
 
 export type Theme = typeof light & { dark: boolean };
 
+/**
+ * Both palettes, for native colours that switch on their own, such as `DynamicColorIOS` on a
+ * Liquid Glass bar, which turns dark over dark content even in light mode.
+ */
+export const palette = { light, dark };
+
 export function useTheme(): Theme {
   const scheme = useColorScheme();
   return scheme === 'dark' ? { ...dark, dark: true } : { ...light, dark: false };

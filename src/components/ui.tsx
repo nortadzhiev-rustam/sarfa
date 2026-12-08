@@ -1,51 +1,12 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { addMonths, monthLabel } from '@/lib/format';
 import { useData } from '@/store/useData';
-import { brand, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
-/** Segmented control: a row of options with one selected. */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  colors,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  colors?: Partial<Record<T, string>>;
-}) {
-  const t = useTheme();
-  return (
-    <View style={[styles.seg, { backgroundColor: t.card, borderColor: t.line }]} accessibilityRole="tablist">
-      {options.map((o) => {
-        const on = o.value === value;
-        const bg = on ? (colors?.[o.value] ?? t.accent) : 'transparent';
-        return (
-          <Pressable
-            key={o.value}
-            onPress={() => onChange(o.value)}
-            style={[styles.segItem, { backgroundColor: bg }]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-          >
-            <Text
-              style={[styles.segText, { color: on ? '#fff' : t.ink }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+/** Segmented control: native Liquid Glass picker on iOS 26+, drawn elsewhere (see Segmented.ios.tsx). */
+export { Segmented } from './Segmented';
 
 export function Button({
   label,
@@ -79,23 +40,6 @@ export function Button({
     >
       {icon && <Icon name={icon} size={20} color={fg} />}
       <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/**
- * Floating "+" that opens the add form. Lime on deep green, like the brand, so it
- * stays visible over the green summary band as well as over plain screens.
- */
-export function Fab({ kind }: { kind?: string }) {
-  return (
-    <Pressable
-      onPress={() => router.push(kind ? { pathname: '/add', params: { kind } } : '/add')}
-      accessibilityRole="button"
-      accessibilityLabel="Добавить запись"
-      style={({ pressed }) => [styles.fab, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}
-    >
-      <Icon name="plus" size={28} color={brand.green} />
     </Pressable>
   );
 }
@@ -180,9 +124,6 @@ export function Dot({ color, size = 12 }: { color: string; size?: number }) {
 }
 
 const styles = StyleSheet.create({
-  seg: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 3, gap: 3 },
-  segItem: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segText: { fontSize: 15, fontWeight: '600' },
   btn: {
     minHeight: 48,
     borderRadius: 12,
@@ -194,24 +135,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   btnText: { fontSize: 16, fontWeight: '600' },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: brand.lime,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0,70,60,0.25)',
-    shadowColor: '#00261f',
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
   empty: { alignItems: 'center', paddingHorizontal: 32, paddingVertical: 48, gap: 6 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },

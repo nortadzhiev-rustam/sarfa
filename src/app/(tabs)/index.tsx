@@ -1,14 +1,19 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Donut } from '@/components/Donut';
+import { Fab } from '@/components/Fab';
 import { Icon } from '@/components/Icon';
-import { Button, Card, Dot, Fab, MonthSwitcher } from '@/components/ui';
+import { Button, Card, Dot, MonthSwitcher } from '@/components/ui';
 import { fmt, money, plural } from '@/lib/format';
 import { summarize } from '@/lib/summary';
 import { useData } from '@/store/useData';
+import { useTabBar } from '@/store/useTabBar';
 import { brand, useTheme } from '@/theme';
+
+/** Height of the floating tab bar's middle above the bottom edge of the screen. */
+const TAB_BAR_MIDDLE = 60;
 
 export default function SummaryScreen() {
   const t = useTheme();
@@ -29,14 +34,38 @@ export default function SummaryScreen() {
 
   const goalPct = goal.amount > 0 ? Math.min(1, savedAllTime / goal.amount) : 0;
   const heroBg = t.dark ? brand.greenDark : brand.green;
+  // On iOS the scroll view is inset by the safe area (status bar above, glass tab bar below);
+  // elsewhere the band clears the status bar itself and NativeTabs keeps content above the tab bar.
+  const heroTop = Platform.OS === 'ios' ? 8 : insets.top + 8;
+
+  // Tells the tab layout whether the green band is behind the glass tab bar, so it can darken the bar.
+  const { height } = useWindowDimensions();
+  const setBarOverDark = useTabBar((st) => st.setOverDark);
+  const bandBottom = useRef(0);
+  const scrollY = useRef(0);
+  const reportBar = () => setBarOverDark(bandBottom.current - scrollY.current > height - TAB_BAR_MIDDLE);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {/* Green behind the top half, so pulling the list down shows green, not a white gap. */}
       <View style={[styles.backdrop, { backgroundColor: heroBg }]} />
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        contentInsetAdjustmentBehavior="automatic"
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+          reportBar();
+        }}
+      >
         {/* Green summary band */}
-        <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: heroBg }]}>
+        <View
+          style={[styles.hero, { paddingTop: heroTop, backgroundColor: heroBg }]}
+          onLayout={(e) => {
+            bandBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+            reportBar();
+          }}
+        >
           <MonthSwitcher color={brand.lime} />
 
           <Text style={styles.balLabel}>Остаток</Text>
