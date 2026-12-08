@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Icon } from '@/components/Icon';
+import { DateField } from '@/components/DateField';
 import { Button, Dot, HeaderButton, Segmented } from '@/components/ui';
 import { repo } from '@/db/repo';
 import { fmt, parseAmount, today } from '@/lib/format';
