@@ -2,7 +2,8 @@ import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName =
-  | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'down' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar';
+  | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'down' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar'
+  | 'settings';
 
 /** Small stroke icons drawn with react-native-svg, so the app needs no icon font. */
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
@@ -41,6 +42,13 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: number
           <Circle cx={12} cy={12} r={8.5} {...p} />
           <Circle cx={12} cy={12} r={4.5} {...p} />
           <Circle cx={12} cy={12} r={0.8} {...p} />
+        </>
+      )}
+      {name === 'settings' && (
+        <>
+          {/* An eight-tooth gear */}
+          <Path d="M9.17 5.16 L10.44 4.77 L10.72 2.49 L13.28 2.49 L13.56 4.77 A7.4 7.4 0 0 1 14.83 5.16 L16.01 5.78 L17.82 4.37 L19.63 6.18 L18.22 7.99 A7.4 7.4 0 0 1 18.84 9.17 L19.23 10.44 L21.51 10.72 L21.51 13.28 L19.23 13.56 A7.4 7.4 0 0 1 18.84 14.83 L18.22 16.01 L19.63 17.82 L17.82 19.63 L16.01 18.22 A7.4 7.4 0 0 1 14.83 18.84 L13.56 19.23 L13.28 21.51 L10.72 21.51 L10.44 19.23 A7.4 7.4 0 0 1 9.17 18.84 L7.99 18.22 L6.18 19.63 L4.37 17.82 L5.78 16.01 A7.4 7.4 0 0 1 5.16 14.83 L4.77 13.56 L2.49 13.28 L2.49 10.72 L4.77 10.44 A7.4 7.4 0 0 1 5.16 9.17 L5.78 7.99 L4.37 6.18 L6.18 4.37 L7.99 5.78 A7.4 7.4 0 0 1 9.17 5.16Z" {...p} />
+          <Circle cx={12} cy={12} r={3} {...p} />
         </>
       )}
     </Svg>

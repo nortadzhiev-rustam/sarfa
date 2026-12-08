@@ -6,7 +6,7 @@ import { Donut } from '@/components/Donut';
 import { Fab } from '@/components/Fab';
 import { Icon } from '@/components/Icon';
 import { Button, Card, Dot, MonthSwitcher } from '@/components/ui';
-import { fmt, money, plural } from '@/lib/format';
+import { useI18n } from '@/i18n';
 import { summarize } from '@/lib/summary';
 import { useData } from '@/store/useData';
 import { useTabBar } from '@/store/useTabBar';
@@ -17,6 +17,7 @@ const TAB_BAR_MIDDLE = 60;
 
 export default function SummaryScreen() {
   const t = useTheme();
+  const { s: str, fmt, money, symbol, categoryName } = useI18n();
   const insets = useSafeAreaInsets();
   const records = useData((s) => s.records);
   const categories = useData((s) => s.categories);
@@ -27,10 +28,10 @@ export default function SummaryScreen() {
   const hasIncome = s.income > 0;
   const negative = hasIncome && s.balance < 0;
   const balanceNote = !hasIncome
-    ? 'Добавьте доходы, чтобы увидеть остаток'
+    ? str.overview.addIncome
     : negative
-      ? 'Расходы и накопления больше доходов'
-      : `Потрачено ${Math.round((s.expense / s.income) * 100)}%, отложено ${Math.round((s.saving / s.income) * 100)}% дохода`;
+      ? str.overview.overspent
+      : str.overview.spentSaved(Math.round((s.expense / s.income) * 100), Math.round((s.saving / s.income) * 100));
 
   const goalPct = goal.amount > 0 ? Math.min(1, savedAllTime / goal.amount) : 0;
   const heroBg = t.dark ? brand.greenDark : brand.green;
@@ -66,9 +67,25 @@ export default function SummaryScreen() {
             reportBar();
           }}
         >
-          <MonthSwitcher color={brand.lime} />
+          <View style={styles.topRow}>
+            <View style={styles.topSide} />
+            <View style={{ flex: 1 }}>
+              <MonthSwitcher color={brand.lime} />
+            </View>
+            <View style={styles.topSide}>
+              <Pressable
+                onPress={() => router.push('/settings')}
+                hitSlop={6}
+                style={({ pressed }) => [styles.gear, { opacity: pressed ? 0.6 : 1 }]}
+                accessibilityRole="button"
+                accessibilityLabel={str.titles.settings}
+              >
+                <Icon name="settings" size={22} color={brand.lime} />
+              </Pressable>
+            </View>
+          </View>
 
-          <Text style={styles.balLabel}>Остаток</Text>
+          <Text style={styles.balLabel}>{str.overview.balance}</Text>
           <Text
             style={[styles.balance, negative && { color: brand.coral }, !hasIncome && styles.balanceEmpty]}
             numberOfLines={1}
@@ -79,16 +96,16 @@ export default function SummaryScreen() {
           <Text style={styles.balNote}>{balanceNote}</Text>
 
           <View style={styles.totals}>
-            <Total label="Доходы" value={s.income} color={brand.incomeOnGreen} />
-            <Total label="Расходы" value={s.expense} color={brand.expenseOnGreen} />
-            <Total label="Накопления" value={s.saving} color={brand.savingOnGreen} />
+            <Total label={str.kinds.income} value={fmt(s.income)} color={brand.incomeOnGreen} />
+            <Total label={str.kinds.expense} value={fmt(s.expense)} color={brand.expenseOnGreen} />
+            <Total label={str.kinds.saving} value={fmt(s.saving)} color={brand.savingOnGreen} />
           </View>
 
           {s.expenseByCategory.length === 0 ? (
             <View style={styles.heroEmpty}>
               <Icon name="chart" size={28} color={brand.lime} />
-              <Text style={styles.empty}>В этом месяце расходов пока нет</Text>
-              <Text style={styles.emptyHint}>Нажмите «+», чтобы добавить первую запись</Text>
+              <Text style={styles.empty}>{str.overview.noExpenses}</Text>
+              <Text style={styles.emptyHint}>{str.overview.addFirst}</Text>
             </View>
           ) : (
             <View style={styles.donutWrap}>
@@ -97,7 +114,7 @@ export default function SummaryScreen() {
                 track="rgba(255,255,255,0.12)"
                 slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color }))}
                 center={fmt(s.expense)}
-                caption="расходы, смн"
+                caption={str.overview.donutCaption(symbol)}
                 centerColor="#fff"
                 captionColor={brand.lime}
               />
@@ -112,7 +129,7 @@ export default function SummaryScreen() {
               <View style={styles.catTop}>
                 <Dot color={c.category.color} size={13} />
                 <Text style={styles.catName} numberOfLines={1}>
-                  {c.category.name} <Text style={styles.catCount}>· {c.count}</Text>
+                  {categoryName(c.category)} <Text style={styles.catCount}>· {c.count}</Text>
                 </Text>
                 <Text style={styles.catSum}>{money(c.sum)}</Text>
                 <Text style={styles.catPct}>{c.share < 0.01 ? '<1' : Math.round(c.share * 100)}%</Text>
@@ -125,12 +142,12 @@ export default function SummaryScreen() {
         </View>
 
         <View style={[styles.body, { backgroundColor: t.bg }]}>
-          <Button label="Вставить заметку" icon="paste" kind="ghost" onPress={() => router.push('/import')} />
+          <Button label={str.titles.note} icon="paste" kind="ghost" onPress={() => router.push('/import')} />
 
           <Card>
-            <Text style={[styles.h2, { color: t.ink }]}>Доходы</Text>
+            <Text style={[styles.h2, { color: t.ink }]}>{str.kinds.income}</Text>
             {s.incomeByCategory.length === 0 ? (
-              <Text style={{ color: t.muted, marginTop: 6 }}>Доходов за этот месяц нет</Text>
+              <Text style={{ color: t.muted, marginTop: 6 }}>{str.overview.noIncome}</Text>
             ) : (
               s.incomeByCategory.map((c, i) => (
                 <View
@@ -139,7 +156,7 @@ export default function SummaryScreen() {
                 >
                   <Dot color={c.category.color} />
                   <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
-                    {c.category.name}
+                    {categoryName(c.category)}
                   </Text>
                   <Text style={{ color: t.income, fontWeight: '600', fontSize: 16 }}>+{money(c.sum)}</Text>
                 </View>
@@ -147,12 +164,12 @@ export default function SummaryScreen() {
             )}
           </Card>
 
-          <Pressable onPress={() => router.push('/goal')} accessibilityRole="button" accessibilityLabel="Изменить цель накоплений">
+          <Pressable onPress={() => router.push('/goal')} accessibilityRole="button" accessibilityLabel={str.overview.editGoal}>
             <Card>
               <View style={styles.goalHead}>
                 <Icon name="target" color={t.saving} />
                 <Text style={[styles.h2, { color: t.ink, flex: 1 }]} numberOfLines={1}>
-                  {goal.name || 'Цель накоплений'}
+                  {goal.name || str.titles.goal}
                 </Text>
                 <Icon name="right" size={20} color={t.muted} />
               </View>
@@ -163,21 +180,19 @@ export default function SummaryScreen() {
                   </View>
                   <Text style={{ color: t.ink, fontSize: 16 }}>
                     {savedAllTime >= goal.amount
-                      ? `Цель достигнута: ${money(savedAllTime)}`
-                      : `${fmt(savedAllTime)} из ${money(goal.amount)} · осталось ${money(goal.amount - savedAllTime)}`}
+                      ? str.overview.goalReached(money(savedAllTime))
+                      : str.overview.goalProgress(fmt(savedAllTime), money(goal.amount), money(goal.amount - savedAllTime))}
                   </Text>
-                  <Text style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>Считаются все накопления, не только за этот месяц</Text>
+                  <Text style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>{str.overview.goalAllTime}</Text>
                 </>
               ) : (
-                <Text style={{ color: t.muted, marginTop: 6 }}>
-                  Отложено всего {money(savedAllTime)}. Нажмите, чтобы задать цель.
-                </Text>
+                <Text style={{ color: t.muted, marginTop: 6 }}>{str.overview.goalUnset(money(savedAllTime))}</Text>
               )}
             </Card>
           </Pressable>
 
           <Text style={{ color: t.muted, textAlign: 'center', fontSize: 13 }}>
-            {records.length} {plural(records.length, 'запись', 'записи', 'записей')} в этом месяце · данные хранятся на телефоне
+            {str.overview.footer(records.length)}
           </Text>
         </View>
       </ScrollView>
@@ -186,12 +201,12 @@ export default function SummaryScreen() {
   );
 }
 
-function Total({ label, value, color }: { label: string; value: number; color: string }) {
+function Total({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <View style={{ flex: 1 }}>
       <Text style={styles.totLabel}>{label}</Text>
       <Text style={[styles.totValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
-        {fmt(value)}
+        {value}
       </Text>
     </View>
   );
@@ -200,6 +215,10 @@ function Total({ label, value, color }: { label: string; value: number; color: s
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   hero: { paddingHorizontal: 20, paddingBottom: 24, alignItems: 'stretch' },
+  // Month switcher centred, the settings gear on the right; the empty left side keeps it centred.
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  topSide: { width: 44, alignItems: 'flex-end' },
+  gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   balLabel: { color: brand.lime, fontSize: 15, marginTop: 14 },
   balance: { color: '#fff', fontSize: 46, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   balanceEmpty: { opacity: 0.4 },

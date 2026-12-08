@@ -7,6 +7,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { HeaderButton } from '@/components/ui';
 import { migrate } from '@/db/migrate';
+import { useI18n } from '@/i18n';
 import { useData } from '@/store/useData';
 import { useTheme, type Theme } from '@/theme';
 
@@ -51,18 +52,16 @@ function useNavigationTheme(t: Theme) {
   }, [t.dark, t.tint, t.bg, t.ink, t.line]);
 }
 
-/**
- * Modals get an explicit "Отмена": swiping a sheet down is not discoverable, and
- * Android shows the modal full screen.
- */
-const modal = {
-  presentation: 'modal' as const,
-  headerLeft: () => <HeaderButton label="Отмена" onPress={() => router.back()} />,
-};
-
 export default function RootLayout() {
   const t = useTheme();
+  const { s } = useI18n();
   const navTheme = useNavigationTheme(t);
+  // Modals get an explicit "Отмена": swiping a sheet down is not discoverable, and Android shows
+  // the modal full screen. Settings apply as they're picked, so that one gets "Готово" instead.
+  const modal = {
+    presentation: 'modal' as const,
+    headerLeft: () => <HeaderButton label={s.common.cancel} onPress={() => router.back()} />,
+  };
   return (
     <ThemeProvider value={navTheme}>
       <SQLiteProvider databaseName="sarfa.db" onInit={migrate}>
@@ -77,9 +76,17 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="add" options={{ ...modal, title: 'Новая запись' }} />
-            <Stack.Screen name="import" options={{ ...modal, title: 'Вставить заметку' }} />
-            <Stack.Screen name="goal" options={{ ...modal, title: 'Цель накоплений' }} />
+            <Stack.Screen name="add" options={{ ...modal, title: s.titles.add }} />
+            <Stack.Screen name="import" options={{ ...modal, title: s.titles.note }} />
+            <Stack.Screen name="goal" options={{ ...modal, title: s.titles.goal }} />
+            <Stack.Screen
+              name="settings"
+              options={{
+                presentation: 'modal',
+                title: s.titles.settings,
+                headerRight: () => <HeaderButton label={s.common.done} bold onPress={() => router.back()} />,
+              }}
+            />
           </Stack>
         </DataGate>
       </SQLiteProvider>

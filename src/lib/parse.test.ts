@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guessCategory, parseNote } from './parse.ts';
+import { SEED_CATEGORIES, SEED_KEYWORDS_V2 } from '../db/seed.ts';
+import { guessCategory, mergeKeywords, parseLine, parseNote, splitKeywords } from './parse.ts';
 import { summarize } from './summary.ts';
 import { fmt, parseAmount, addMonths } from './format.ts';
 import type { Category, MoneyRecord } from './types.ts';
@@ -75,9 +76,125 @@ test('summary balance subtracts savings', () => {
 });
 
 test('formatting helpers', () => {
-  assert.equal(fmt(2795), '2 795');
-  assert.equal(fmt(12.5), '12,5');
+  assert.equal(fmt(2795, 'ru'), '2 795');
+  assert.equal(fmt(12.5, 'ru'), '12,5');
   assert.equal(parseAmount('1 586,50'), 1586.5);
   assert.ok(Number.isNaN(parseAmount('abc')));
   assert.equal(addMonths('2026-12', 1), '2027-01');
+});
+
+test('amounts typed in any language format parse the same', () => {
+  assert.equal(parseAmount('1586,5'), 1586.5);
+  assert.equal(parseAmount('1586.5'), 1586.5);
+  assert.equal(parseAmount('1,586.50'), 1586.5);
+  assert.equal(parseAmount('1.586,50'), 1586.5);
+  assert.equal(parseAmount('1,586'), 1586, 'three digits after the only separator group thousands');
+  assert.equal(parseAmount('12,'), 12);
+  assert.equal(parseAmount('1 234 567'), 1234567);
+  assert.ok(Number.isNaN(parseAmount('1,2345')));
+  assert.ok(Number.isNaN(parseAmount('12,5,1')));
+  assert.ok(Number.isNaN(parseAmount(',5')));
+  assert.ok(Number.isNaN(parseAmount('')));
+});
+
+test('a description starting with "с" keeps its first letter', () => {
+  assert.deepEqual(parseLine('150 салат'), { amount: 150, label: 'салат' });
+  assert.deepEqual(parseLine('20 сок'), { amount: 20, label: 'сок' });
+  assert.deepEqual(parseLine('150 с. - салат'), { amount: 150, label: 'салат' });
+  assert.deepEqual(parseLine('150 сомони кофе'), { amount: 150, label: 'кофе' });
+  assert.deepEqual(parseLine('150смн-такси'), { amount: 150, label: 'такси' });
+});
+
+test('a line without a description has an empty label', () => {
+  assert.deepEqual(parseLine('150 смн'), { amount: 150, label: '' });
+});
+
+test('the selected currency is recognised before or after the amount; somoni always is', () => {
+  assert.deepEqual(parseLine('$12.5 - coffee', 'USD'), { amount: 12.5, label: 'coffee' });
+  assert.deepEqual(parseLine('12$ coffee', 'USD'), { amount: 12, label: 'coffee' });
+  assert.deepEqual(parseLine('USD 40 - taxi', 'USD'), { amount: 40, label: 'taxi' });
+  assert.deepEqual(parseLine('150 ₽ - такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 руб. такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 р - такси', 'RUB'), { amount: 150, label: 'такси' });
+  assert.deepEqual(parseLine('150 ремонт', 'RUB'), { amount: 150, label: 'ремонт' });
+  assert.deepEqual(parseLine('€9 - кофе', 'EUR'), { amount: 9, label: 'кофе' });
+  assert.deepEqual(parseLine('20000 soʻm - non', 'UZS'), { amount: 20000, label: 'non' });
+  assert.deepEqual(parseLine("20000 so'm - non", 'UZS'), { amount: 20000, label: 'non' });
+  assert.deepEqual(parseLine('20000 сум - нон', 'UZS'), { amount: 20000, label: 'нон' });
+  assert.deepEqual(parseLine('150 смн - такси', 'USD'), { amount: 150, label: 'такси' });
+  // Another currency's sign is not taken for the selected one: it stays in the label.
+  assert.deepEqual(parseLine('12 € coffee', 'USD'), { amount: 12, label: '€ coffee' });
+  // A word before the number is not a currency: the line is not an amount.
+  assert.equal(parseLine('с 1 по 5 декабря', 'TJS'), null);
+});
+
+test('a whole note in dollars parses with the selected currency', () => {
+  const { items, skipped } = parseNote('Income\n$5000 - salary\nExpenses\n$12.50 - coffee\n$40 taxi', 'expense', 'USD');
+  assert.equal(skipped.length, 0);
+  assert.deepEqual(items, [
+    { kind: 'income', amount: 5000, label: 'salary' },
+    { kind: 'expense', amount: 12.5, label: 'coffee' },
+    { kind: 'expense', amount: 40, label: 'taxi' },
+  ]);
+});
+
+test('mergeKeywords appends only what is missing, ignoring case and apostrophe style', () => {
+  assert.equal(mergeKeywords('такси, автобус', 'taxi, Такси, bus'), 'такси, автобус, taxi, bus');
+  assert.equal(mergeKeywords('', 'taxi, bus'), 'taxi, bus');
+  assert.equal(mergeKeywords('такси, ', 'taxi'), 'такси, taxi');
+  assert.equal(mergeKeywords("do'kon", 'doʻkon'), "do'kon", 'an apostrophe variant counts as present');
+  const unchanged = 'такси, taxi';
+  assert.equal(mergeKeywords(unchanged, 'TAXI'), unchanged);
+});
+
+/** The built-in categories as a database has them after migration 2. */
+const BUILT_IN: Category[] = SEED_CATEGORIES.map((c, i) => ({
+  ...c,
+  sort: c.isOther ? 10000 : i,
+  keywords: mergeKeywords(c.keywords, SEED_KEYWORDS_V2[c.id] ?? ''),
+}));
+
+test('English and Uzbek keywords cover exactly the built-in categories other than "Прочее"', () => {
+  const ids = SEED_CATEGORIES.filter((c) => !c.isOther).map((c) => c.id).sort();
+  assert.deepEqual(Object.keys(SEED_KEYWORDS_V2).sort(), ids);
+});
+
+test('every built-in keyword, typed as a description, lands in its own category', () => {
+  for (const c of BUILT_IN.filter((x) => !x.isOther)) {
+    for (const k of splitKeywords(c.keywords)) assert.equal(guessCategory(k, c.kind, BUILT_IN), c.id, `"${k}"`);
+  }
+});
+
+test('English and Uzbek descriptions find the built-in categories', () => {
+  const cases: [string, 'expense' | 'income', string][] = [
+    ['Taxi to the airport', 'expense', 'e_trans'],
+    ['Uber home', 'expense', 'e_trans'],
+    ['parking', 'expense', 'e_trans'],
+    ['Supermarket', 'expense', 'e_groc'],
+    ['coffee with Ali', 'expense', 'e_food'],
+    ['Electricity bill', 'expense', 'e_bills'],
+    ['Netflix', 'expense', 'e_bills'],
+    ['pharmacy', 'expense', 'e_health'],
+    ['April rent', 'expense', 'e_rent'],
+    ['car loan', 'expense', 'e_inst'],
+    ['Salary', 'income', 'i_salary'],
+    ['Invoice #12 for client', 'income', 'i_free'],
+    ['Birthday gift', 'income', 'i_gift'],
+    ['taksi', 'expense', 'e_trans'],
+    ['Nonushta', 'expense', 'e_food'],
+    ['dorixona', 'expense', 'e_health'],
+    ['kvartira ijarasi', 'expense', 'e_rent'],
+    ['Oylik', 'income', 'i_salary'],
+    ['Repetitor darslari', 'income', 'i_side'],
+    ['onamdan sovgʻa', 'income', 'i_gift'],
+    ['something else', 'expense', 'e_other'],
+  ];
+  for (const [label, kind, id] of cases) assert.equal(guessCategory(label, kind, BUILT_IN), id, label);
+});
+
+test("Uzbek oʻ and gʻ match however the apostrophe is typed", () => {
+  for (const label of ['doʻkon', "do'kon", 'do‘kon', 'do’kon', 'do`kon']) {
+    assert.equal(guessCategory(label, 'expense', BUILT_IN), 'e_groc', label);
+  }
+  assert.equal(guessCategory("o'tkazma", 'income', BUILT_IN), 'i_gift');
 });

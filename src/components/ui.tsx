@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { addMonths, monthLabel } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { addMonths } from '@/lib/format';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
 import { Icon, type IconName } from './Icon';
@@ -98,16 +99,17 @@ export function EmptyState({
 
 export function MonthSwitcher({ color }: { color?: string }) {
   const t = useTheme();
-  const month = useData((s) => s.month);
-  const setMonth = useData((s) => s.setMonth);
+  const { s, monthLabel } = useI18n();
+  const month = useData((st) => st.month);
+  const setMonth = useData((st) => st.setMonth);
   const c = color ?? t.ink;
   return (
     <View style={styles.month}>
-      <Pressable onPress={() => setMonth(addMonths(month, -1))} hitSlop={10} style={styles.monthBtn} accessibilityLabel="Предыдущий месяц">
+      <Pressable onPress={() => setMonth(addMonths(month, -1))} hitSlop={10} style={styles.monthBtn} accessibilityLabel={s.month.previous}>
         <Icon name="left" color={c} />
       </Pressable>
       <Text style={[styles.monthText, { color: c }]}>{monthLabel(month)}</Text>
-      <Pressable onPress={() => setMonth(addMonths(month, 1))} hitSlop={10} style={styles.monthBtn} accessibilityLabel="Следующий месяц">
+      <Pressable onPress={() => setMonth(addMonths(month, 1))} hitSlop={10} style={styles.monthBtn} accessibilityLabel={s.month.next}>
         <Icon name="right" color={c} />
       </Pressable>
     </View>

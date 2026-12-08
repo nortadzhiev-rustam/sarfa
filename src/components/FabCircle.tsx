@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
+import { useI18n } from '@/i18n';
 import { brand } from '@/theme';
 import { Icon } from './Icon';
 
@@ -7,8 +8,6 @@ export type FabProps = {
   /** Record type to preselect in the add form, e.g. the Записи filter. */
   kind?: string;
 };
-
-export const FAB_LABEL = 'Добавить запись';
 
 /** Opens the add form, preselecting `kind` when given. */
 export function openAddForm(kind?: string) {
@@ -20,11 +19,12 @@ export function openAddForm(kind?: string) {
  * green summary band as well as over plain screens. Used where Liquid Glass is not available.
  */
 export function FabCircle({ onPress }: { onPress: () => void }) {
+  const { s } = useI18n();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={FAB_LABEL}
+      accessibilityLabel={s.fab}
       style={({ pressed }) => [styles.fab, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}
     >
       <Icon name="plus" size={28} color={brand.green} />

@@ -4,8 +4,9 @@ import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, enviro
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
+import { useI18n } from '@/i18n';
 import { brand } from '@/theme';
-import { FAB_LABEL, FabCircle, openAddForm, type FabProps } from './FabCircle';
+import { FabCircle, openAddForm, type FabProps } from './FabCircle';
 
 const liquidGlass = isLiquidGlassAvailable();
 
@@ -15,6 +16,7 @@ const liquidGlass = isLiquidGlassAvailable();
  * tinted lime; older iOS keeps the drawn lime circle.
  */
 export function Fab({ kind }: FabProps) {
+  const { s } = useI18n();
   const onPress = () => openAddForm(kind);
   return (
     <SafeAreaView edges={{ bottom: true }} style={styles.area} pointerEvents="box-none">
@@ -31,7 +33,7 @@ export function Fab({ kind }: FabProps) {
                 // Always the light glass, so the lime stays vivid in dark mode and while the tab bar
                 // is dark over the summary band (the dark look washes it out to pale cream).
                 environment('colorScheme', 'light'),
-                accessibilityLabel(FAB_LABEL),
+                accessibilityLabel(s.fab),
               ]}
             >
               <Image systemName="plus" size={24} color={brand.green} modifiers={[frame({ width: 32, height: 32 })]} />

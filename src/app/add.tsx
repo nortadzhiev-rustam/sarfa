@@ -15,29 +15,27 @@ import {
 import { DateField } from '@/components/DateField';
 import { Button, Dot, HeaderButton, Segmented } from '@/components/ui';
 import { repo } from '@/db/repo';
-import { fmt, parseAmount, today } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { parseAmount, today } from '@/lib/format';
 import { parseLine } from '@/lib/parse';
 import type { RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
 
-const KINDS: { value: RecordKind; label: string }[] = [
-  { value: 'expense', label: 'Расход' },
-  { value: 'income', label: 'Доход' },
-  { value: 'saving', label: 'Накопление' },
-];
+const KINDS: RecordKind[] = ['expense', 'income', 'saving'];
 
 export default function AddScreen() {
   const t = useTheme();
+  const { s, currency, money, amountInput, symbol, symbolBefore, categoryName } = useI18n();
   const params = useLocalSearchParams<{ id?: string; kind?: string }>();
   const editId = params.id ? Number(params.id) : null;
-  const db = useData((s) => s.db);
-  const categories = useData((s) => s.categories);
-  const guess = useData((s) => s.guess);
-  const saveRecord = useData((s) => s.saveRecord);
-  const deleteRecord = useData((s) => s.deleteRecord);
+  const db = useData((st) => st.db);
+  const categories = useData((st) => st.categories);
+  const guess = useData((st) => st.guess);
+  const saveRecord = useData((st) => st.saveRecord);
+  const deleteRecord = useData((st) => st.deleteRecord);
 
-  const initialKind = KINDS.some((k) => k.value === params.kind) ? (params.kind as RecordKind) : 'expense';
+  const initialKind = KINDS.includes(params.kind as RecordKind) ? (params.kind as RecordKind) : 'expense';
   const [kind, setKind] = useState<RecordKind>(initialKind);
   const [amountText, setAmountText] = useState('');
   const [label, setLabel] = useState('');
@@ -56,12 +54,14 @@ export default function AddScreen() {
         return;
       }
       setKind(r.kind);
-      setAmountText(fmt(r.amount).replace(/ /g, ' '));
+      setAmountText(amountInput(r.amount));
       setLabel(r.label);
       setDate(r.date);
       setManualCat(r.categoryId);
       setLoaded(true);
     });
+    // Loads once per record: switching language while editing keeps what has been typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, db]);
 
   const amount = parseAmount(amountText);
@@ -73,16 +73,16 @@ export default function AddScreen() {
 
   /** Typing "150 такси" in the description fills both fields. */
   function onLabelChange(text: string) {
-    const p = !amountText && /^\d/.test(text) ? parseLine(text) : null;
+    const p = !amountText && /^\d/.test(text) ? parseLine(text, currency) : null;
     if (p && /\D/.test(text.trim())) {
-      setAmountText(String(p.amount).replace('.', ','));
+      setAmountText(amountInput(p.amount));
       setLabel(p.label);
     } else setLabel(text);
   }
 
   async function save() {
     if (!valid) return;
-    const item = { kind, amount, label: label.trim() || 'без описания', categoryId, date };
+    const item = { kind, amount, label: label.trim() || s.common.noDescription, categoryId, date };
     await saveRecord(editId, item, manualCat != null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     router.back();
@@ -90,10 +90,10 @@ export default function AddScreen() {
 
   function remove() {
     if (editId == null) return;
-    Alert.alert('Удалить запись?', `${label} — ${amountText} смн`, [
-      { text: 'Отмена', style: 'cancel' },
+    Alert.alert(s.add.deleteTitle, `${label.trim() || s.common.noDescription} — ${valid ? money(amount) : amountText}`, [
+      { text: s.common.cancel, style: 'cancel' },
       {
-        text: 'Удалить',
+        text: s.common.delete,
         style: 'destructive',
         onPress: async () => {
           await deleteRecord(editId);
@@ -111,14 +111,14 @@ export default function AddScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen
         options={{
-          title: editId == null ? 'Новая запись' : 'Запись',
+          title: editId == null ? s.titles.add : s.titles.edit,
           // Reachable while the number pad covers the button at the bottom.
-          headerRight: () => <HeaderButton label="Готово" bold disabled={!valid} onPress={save} />,
+          headerRight: () => <HeaderButton label={s.common.done} bold disabled={!valid} onPress={save} />,
         }}
       />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Segmented
-          options={KINDS}
+          options={KINDS.map((k) => ({ value: k, label: s.kind[k] }))}
           value={kind}
           onChange={(k) => {
             setKind(k);
@@ -129,6 +129,7 @@ export default function AddScreen() {
 
         {/* Neutral line until there is an amount: a red line on an empty field reads as an error. */}
         <View style={[styles.amountBox, { borderColor: valid ? accent : t.line }]}>
+          {symbolBefore && <Text style={[styles.cur, styles.curBefore, { color: t.muted }]}>{symbol}</Text>}
           <TextInput
             value={amountText}
             onChangeText={setAmountText}
@@ -139,30 +140,31 @@ export default function AddScreen() {
             returnKeyType="next"
             onSubmitEditing={() => labelRef.current?.focus()}
             style={[styles.amount, { color: t.ink }]}
-            accessibilityLabel="Сумма"
+            accessibilityLabel={s.add.amount}
           />
-          <Text style={[styles.cur, { color: t.muted }]}>смн</Text>
+          {!symbolBefore && <Text style={[styles.cur, { color: t.muted }]}>{symbol}</Text>}
         </View>
 
         <View>
-          <Text style={[styles.label, { color: t.muted }]}>Описание</Text>
+          <Text style={[styles.label, { color: t.muted }]}>{s.add.description}</Text>
           <TextInput
             ref={labelRef}
             value={label}
             onChangeText={onLabelChange}
-            placeholder={kind === 'income' ? 'Например, зарплата' : kind === 'saving' ? 'Например, на ноутбук' : 'Например, маркет'}
+            placeholder={s.add.placeholder[kind]}
             placeholderTextColor={t.muted}
             returnKeyType="done"
             onSubmitEditing={save}
             style={[styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
-            accessibilityLabel="Описание"
+            accessibilityLabel={s.add.description}
           />
         </View>
 
         {catKind && (
           <View>
             <Text style={[styles.label, { color: t.muted }]}>
-              Категория{manualCat == null ? ' · выбрана автоматически' : ''}
+              {s.add.category}
+              {manualCat == null ? s.add.autoPicked : ''}
             </Text>
             <View style={styles.chips}>
               {kindCats.map((c) => {
@@ -179,31 +181,31 @@ export default function AddScreen() {
                     accessibilityState={{ selected: on }}
                   >
                     <Dot color={c.color} size={10} />
-                    <Text style={{ color: t.ink, fontWeight: on ? '700' : '400' }}>{c.name}</Text>
+                    <Text style={{ color: t.ink, fontWeight: on ? '700' : '400' }}>{categoryName(c)}</Text>
                   </Pressable>
                 );
               })}
             </View>
             {manualCat != null && label.trim() !== '' && (
               <Text style={{ color: t.muted, fontSize: 13, marginTop: 6 }}>
-                Выбор запомнится для «{label.trim()}».
+                {s.add.remembered(label.trim())}
               </Text>
             )}
           </View>
         )}
 
         <View>
-          <Text style={[styles.label, { color: t.muted }]}>Дата</Text>
+          <Text style={[styles.label, { color: t.muted }]}>{s.add.date}</Text>
           <DateField value={date} onChange={setDate} />
           {date !== today() && (
             <Pressable onPress={() => setDate(today())} hitSlop={8}>
-              <Text style={{ color: t.accent, marginTop: 8, fontWeight: '600' }}>Вернуть на сегодня</Text>
+              <Text style={{ color: t.accent, marginTop: 8, fontWeight: '600' }}>{s.add.backToToday}</Text>
             </Pressable>
           )}
         </View>
 
-        <Button label={editId == null ? 'Сохранить' : 'Сохранить изменения'} icon="check" onPress={save} disabled={!valid} />
-        {editId != null && <Button label="Удалить запись" icon="trash" kind="danger" onPress={remove} />}
+        <Button label={editId == null ? s.common.save : s.add.saveChanges} icon="check" onPress={save} disabled={!valid} />
+        {editId != null && <Button label={s.add.deleteRecord} icon="trash" kind="danger" onPress={remove} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -214,6 +216,8 @@ const styles = StyleSheet.create({
   amountBox: { flexDirection: 'row', alignItems: 'baseline', borderBottomWidth: 2, paddingBottom: 4 },
   amount: { flex: 1, fontSize: 44, fontWeight: '700', fontVariant: ['tabular-nums'], paddingVertical: 4 },
   cur: { fontSize: 20, fontWeight: '600' },
+  // "$" before the number, as English writes it
+  curBefore: { marginRight: 4 },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, minHeight: 50, fontSize: 17 },
   label: { fontSize: 14, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

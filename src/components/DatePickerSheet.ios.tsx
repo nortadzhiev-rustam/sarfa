@@ -2,6 +2,7 @@ import { BottomSheet } from '@expo/ui';
 import { Button, DatePicker, Text, VStack } from '@expo/ui/swift-ui';
 import { buttonStyle, controlSize, datePickerStyle, environment, font, frame, tint } from '@expo/ui/swift-ui/modifiers';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { nativeLocale, useI18n } from '@/i18n';
 import { endOfDay, fromDateKey, notAfterToday, toDateKey, today } from '@/lib/format';
 import { useTheme } from '@/theme';
 import type { DatePickerSheetProps } from './DatePickerSheet';
@@ -17,6 +18,7 @@ const liquidGlass = isLiquidGlassAvailable();
  */
 export function DatePickerSheet({ visible, value, onChange, onClose }: DatePickerSheetProps) {
   const t = useTheme();
+  const { s, lang } = useI18n();
   return (
     <BottomSheet
       isPresented={visible}
@@ -30,13 +32,13 @@ export function DatePickerSheet({ visible, value, onChange, onClose }: DatePicke
           range={{ end: endOfDay(today()) }}
           displayedComponents={['date']}
           onDateChange={(picked) => onChange(notAfterToday(toDateKey(picked)))}
-          modifiers={[datePickerStyle('graphical'), tint(t.accent), environment('locale', 'ru_RU')]}
+          modifiers={[datePickerStyle('graphical'), tint(t.accent), environment('locale', nativeLocale(lang))]}
         />
         <Button
           onPress={onClose}
           modifiers={[buttonStyle(liquidGlass ? 'glassProminent' : 'borderedProminent'), controlSize('large'), tint(t.accent)]}
         >
-          <Text modifiers={[frame({ maxWidth: Infinity }), font({ weight: 'semibold' })]}>Готово</Text>
+          <Text modifiers={[frame({ maxWidth: Infinity }), font({ weight: 'semibold' })]}>{s.common.done}</Text>
         </Button>
       </VStack>
     </BottomSheet>

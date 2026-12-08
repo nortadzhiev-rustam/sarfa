@@ -4,7 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '@/components/Fab';
 import { Dot, EmptyState, MonthSwitcher, Segmented } from '@/components/ui';
-import { dayLabel, money } from '@/lib/format';
+import { useI18n } from '@/i18n';
 import type { MoneyRecord, RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
@@ -13,15 +13,9 @@ type Filter = 'all' | RecordKind;
 
 const SIGN: Record<RecordKind, string> = { income: '+', expense: '−', saving: '→ ' };
 
-const EMPTY_TITLE: Record<Filter, string> = {
-  all: 'В этом месяце записей нет',
-  expense: 'В этом месяце расходов нет',
-  income: 'В этом месяце доходов нет',
-  saving: 'В этом месяце накоплений нет',
-};
-
 export default function RecordsScreen() {
   const t = useTheme();
+  const { s: str, money, dayLabel, categoryName } = useI18n();
   const insets = useSafeAreaInsets();
   const records = useData((s) => s.records);
   const categories = useData((s) => s.categories);
@@ -40,12 +34,15 @@ export default function RecordsScreen() {
       const sign = filter === 'all' ? (total > 0 ? '+' : '') : SIGN[filter];
       return { title: dayLabel(date), totalText: sign + money(total), data };
     });
-  }, [records, filter]);
+  }, [records, filter, dayLabel, money]);
 
   const colorOf = (r: MoneyRecord) =>
     r.kind === 'saving' ? t.saving : (categories.find((c) => c.id === r.categoryId)?.color ?? t.muted);
-  const catName = (r: MoneyRecord) =>
-    r.kind === 'saving' ? 'Накопления' : (categories.find((c) => c.id === r.categoryId)?.name ?? 'Прочее');
+  const catName = (r: MoneyRecord) => {
+    if (r.kind === 'saving') return str.kinds.saving;
+    const c = categories.find((x) => x.id === r.categoryId);
+    return c ? categoryName(c) : str.categories.other;
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
@@ -55,10 +52,10 @@ export default function RecordsScreen() {
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: 'Все' },
-            { value: 'expense', label: 'Расходы' },
-            { value: 'income', label: 'Доходы' },
-            { value: 'saving', label: 'Накопления' },
+            { value: 'all', label: str.records.all },
+            { value: 'expense', label: str.kinds.expense },
+            { value: 'income', label: str.kinds.income },
+            { value: 'saving', label: str.kinds.saving },
           ]}
         />
       </View>
@@ -73,10 +70,10 @@ export default function RecordsScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="list"
-            title={EMPTY_TITLE[filter]}
-            text="Добавьте запись или вставьте заметку со списком трат."
+            title={str.records.empty[filter]}
+            text={str.records.emptyText}
             action={{
-              label: 'Добавить',
+              label: str.common.add,
               onPress: () => router.push(filter === 'all' ? '/add' : { pathname: '/add', params: { kind: filter } }),
             }}
           />
@@ -95,7 +92,7 @@ export default function RecordsScreen() {
               onPress={() => router.push({ pathname: '/add', params: { id: String(item.id) } })}
               style={({ pressed }) => [styles.row, { borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}
               accessibilityRole="button"
-              accessibilityHint="Открыть запись"
+              accessibilityHint={str.records.openHint}
             >
               <Dot color={colorOf(item)} />
               <View style={{ flex: 1 }}>

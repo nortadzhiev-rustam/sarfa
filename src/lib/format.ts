@@ -1,25 +1,48 @@
-const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+import { currencySymbol, symbolBefore, type CurrencyCode } from './currency.ts';
+import { pluralCategory, type Lang, type PluralForms } from './lang.ts';
 
-/** 12345.5 → "12 345,5" (narrow no-break space, comma decimals), without relying on Intl. */
-export function fmt(n: number): string {
-  const neg = n < 0;
+/** Narrow no-break space: groups thousands in Russian, Tajik and Uzbek ("12 345"). */
+const NNBSP = ' ';
+/** No-break space between an amount and its currency, so "смн" never wraps onto its own line. */
+const NBSP = ' ';
+
+const NUMBERS: Record<Lang, { group: string; decimal: string; trimZero: boolean }> = {
+  ru: { group: NNBSP, decimal: ',', trimZero: true },
+  tg: { group: NNBSP, decimal: ',', trimZero: true },
+  uz: { group: NNBSP, decimal: ',', trimZero: true },
+  // English money keeps both decimals ("$12.50"); the others write "12,5".
+  en: { group: ',', decimal: '.', trimZero: false },
+};
+
+/** 12345.5 → "12 345,5" (ru, tg, uz) or "12,345.50" (en), without relying on Intl. */
+export function fmt(n: number, lang: Lang): string {
+  const { group, decimal, trimZero } = NUMBERS[lang];
   const r = Math.round(Math.abs(n) * 100) / 100;
   const [int, dec] = r.toFixed(2).split('.');
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  const tail = dec === '00' ? '' : ',' + dec.replace(/0$/, '');
-  return (neg ? '−' : '') + grouped + tail;
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  const tail = dec === '00' ? '' : decimal + (trimZero ? dec.replace(/0$/, '') : dec);
+  // A negative amount that rounds to zero is just zero, not "−0".
+  return (n < 0 && r > 0 ? '−' : '') + grouped + tail;
 }
 
-export const money = (n: number) => `${fmt(n)} смн`;
+/** Puts the currency symbol before or after `text`, the way `money` places it around a number. */
+export function withSymbol(text: string, lang: Lang, currency: CurrencyCode): string {
+  const symbol = currencySymbol(currency, lang);
+  return symbolBefore(currency, lang) ? symbol + text : text + NBSP + symbol;
+}
 
-export function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
+/** An amount with its currency: "1 234 смн", "1 234 $", "$1,234.50", "1,234 TJS". */
+export function money(n: number, lang: Lang, currency: CurrencyCode): string {
+  const sign = n < 0 && Math.round(Math.abs(n) * 100) > 0 ? '−' : '';
+  return sign + withSymbol(fmt(Math.abs(n), lang), lang, currency);
+}
+
+/** An amount as an input field shows it for editing: grouped with plain spaces in ru/tg/uz. */
+export const amountInput = (n: number, lang: Lang) => fmt(n, lang).replace(new RegExp(NNBSP, 'g'), ' ');
+
+/** The form of a word that goes with the count `n` in `lang`. */
+export function plural(lang: Lang, n: number, forms: PluralForms): string {
+  return forms[pluralCategory(lang, n)] ?? forms.other;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -64,22 +87,83 @@ export function addMonths(month: string, delta: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }
 
-export function monthLabel(month: string): string {
+interface DateWords {
+  /** Month names as a title: "Ноябрь 2026" */
+  months: string[];
+  /** Month names inside a date: "28 ноября" */
+  monthsInDate: string[];
+  /** Short weekday names, Sunday first */
+  weekdays: string[];
+  today: string;
+  yesterday: string;
+  /** "28 ноября, сб" and its counterparts */
+  day: (day: number, month: string, weekday: string) => string;
+}
+
+/** Month and weekday names from CLDR, kept here so dates don't depend on Hermes' Intl data. */
+const DATES: Record<Lang, DateWords> = {
+  ru: {
+    months: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+    monthsInDate: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+    weekdays: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
+    today: 'Сегодня',
+    yesterday: 'Вчера',
+    day: (d, m, w) => `${d} ${m}, ${w}`,
+  },
+  tg: {
+    months: ['Январ', 'Феврал', 'Март', 'Апрел', 'Май', 'Июн', 'Июл', 'Август', 'Сентябр', 'Октябр', 'Ноябр', 'Декабр'],
+    monthsInDate: ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'],
+    weekdays: ['яшб', 'дшб', 'сшб', 'чшб', 'пшб', 'ҷмъ', 'шнб'],
+    today: 'Имрӯз',
+    yesterday: 'Дирӯз',
+    day: (d, m, w) => `${d} ${m}, ${w}`,
+  },
+  uz: {
+    months: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'],
+    monthsInDate: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    weekdays: ['yak', 'dush', 'sesh', 'chor', 'pay', 'jum', 'shan'],
+    today: 'Bugun',
+    yesterday: 'Kecha',
+    day: (d, m, w) => `${d}-${m}, ${w}`,
+  },
+  en: {
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsInDate: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    today: 'Today',
+    yesterday: 'Yesterday',
+    day: (d, m, w) => `${w}, ${m} ${d}`,
+  },
+};
+
+/** "2026-11" → "Ноябрь 2026", "Noyabr 2026", "November 2026"… */
+export function monthLabel(month: string, lang: Lang): string {
   const [y, m] = month.split('-').map(Number);
-  return `${MONTHS[m - 1]} ${y}`;
+  return `${DATES[lang].months[m - 1]} ${y}`;
 }
 
-export function dayLabel(key: string): string {
+/** "Сегодня", "Вчера", or a date such as "28 ноября, сб" / "Sat, November 28". */
+export function dayLabel(key: string, lang: Lang): string {
+  const words = DATES[lang];
   const t = today();
-  if (key === t) return 'Сегодня';
-  if (key === addDays(t, -1)) return 'Вчера';
+  if (key === t) return words.today;
+  if (key === addDays(t, -1)) return words.yesterday;
   const d = fromDateKey(key);
-  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}, ${WEEKDAYS[d.getDay()]}`;
+  return words.day(d.getDate(), words.monthsInDate[d.getMonth()], words.weekdays[d.getDay()]);
 }
 
-/** Parses user-typed amounts like "1 586,50". Returns NaN when invalid. */
+/**
+ * Parses a typed amount in any app language: "1 586,50", "1,586.50", "1586.5", "12,5".
+ * The last separator is the decimal point when one or two digits follow it; any other
+ * separator must group three digits. Returns NaN when invalid.
+ */
 export function parseAmount(text: string): number {
-  const cleaned = text.replace(/[\s ]/g, '').replace(',', '.');
-  if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return NaN;
-  return parseFloat(cleaned);
+  const s = text.replace(/[\s'’]/g, '');
+  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+  const parts = s.split(/[.,]/);
+  let decimals = '';
+  if (parts.length > 1 && parts[parts.length - 1].length <= 2) decimals = parts.pop()!;
+  const [head, ...groups] = parts;
+  if (groups.some((g) => g.length !== 3)) return NaN;
+  return parseFloat(`${head}${groups.join('')}.${decimals || '0'}`);
 }

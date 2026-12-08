@@ -1,4 +1,5 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
+import { useI18n } from '@/i18n';
 import { endOfDay, fromDateKey, notAfterToday, toDateKey, today } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -19,6 +20,7 @@ export type DatePickerSheetProps = {
  */
 export function DatePickerSheet({ visible, value, onChange, onClose }: DatePickerSheetProps) {
   const t = useTheme();
+  const { s } = useI18n();
   if (!visible) return null;
   return (
     <DateTimePicker
@@ -28,7 +30,7 @@ export function DatePickerSheet({ visible, value, onChange, onClose }: DatePicke
       maximumDate={endOfDay(today())}
       accentColor={t.accent}
       themeVariant={t.dark ? 'dark' : 'light'}
-      positiveButton={{ label: 'Готово' }}
+      positiveButton={{ label: s.common.done }}
       onValueChange={(_, picked) => {
         onClose();
         onChange(notAfterToday(toDateKey(picked)));
