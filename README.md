@@ -16,6 +16,7 @@ Scan the QR code with Expo Go. Everything the app uses (expo-sqlite, react-nativ
 - **Tab bar**: `NativeTabs` (system tab bar). On iOS 26+ it is the floating Liquid Glass bar and shrinks while scrolling down; older iOS gets the classic tab bar and Android a Material 3 navigation bar. Icons are SF Symbols on iOS and Material Symbols on Android. The glass keeps its light look over Обзор's deep-green band, so the screen reports when the band is behind the bar (`store/useTabBar.ts`) and the layout turns the bar dark there, keeping its labels light.
 - **"+" button**: on iOS 26+ an `@expo/ui` SwiftUI button with the prominent glass style, tinted lime, kept just above the tab bar. Older iOS, Android and web draw the lime circle.
 - **Date sheet**: the `@expo/ui` sheet keeps the system glass background on iOS 26+, and "Готово" is a prominent glass button.
+- **Segmented controls** (type and filter switches): on iOS 26+ the native SwiftUI segmented picker with its glass selection. The system draws the selected segment, so the per-type colours (red expenses, green income, blue savings) only show on the drawn control that older iOS, Android and web keep.
 - Tab screens run under the floating tab bar on iOS, so each tab's list uses `contentInsetAdjustmentBehavior="automatic"` to scroll clear of it.
 
 The splash is the brand donut on deep green (`#00463c`, `#00352d` in dark mode). It stays up until the first data load and then fades into the summary band. Its source is `assets/splash-icon.svg`.
@@ -45,7 +46,8 @@ src/
   store/useData.ts     Zustand store: current month, records, categories, overrides, goal
   lib/                 parse.ts (note parser + categoriser), summary.ts, format.ts (no Intl dependency)
   components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card),
-                       Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet)
+                       Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet),
+                       Segmented (.ios: native glass picker; DrawnSegmented elsewhere)
 ```
 
 Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overrides` (remembered manual category choices), `settings` (savings goal).
