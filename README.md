@@ -13,7 +13,7 @@ Scan the QR code with Expo Go. Everything the app uses (expo-sqlite, react-nativ
 
 ## iOS 26 Liquid Glass
 
-- **Tab bar**: `NativeTabs` (system tab bar). On iOS 26+ it is the floating Liquid Glass bar and shrinks while scrolling down; older iOS gets the classic tab bar and Android a Material 3 navigation bar. Icons are SF Symbols on iOS and Material Symbols on Android.
+- **Tab bar**: `NativeTabs` (system tab bar). On iOS 26+ it is the floating Liquid Glass bar and shrinks while scrolling down; older iOS gets the classic tab bar and Android a Material 3 navigation bar. Icons are SF Symbols on iOS and Material Symbols on Android. The glass keeps its light look over Обзор's deep-green band, so the screen reports when the band is behind the bar (`store/useTabBar.ts`) and the layout turns the bar dark there, keeping its labels light.
 - **"+" button**: on iOS 26+ an `@expo/ui` SwiftUI button with the prominent glass style, tinted lime, kept just above the tab bar. Older iOS, Android and web draw the lime circle.
 - **Date sheet**: the `@expo/ui` sheet keeps the system glass background on iOS 26+, and "Готово" is a prominent glass button.
 - Tab screens run under the floating tab bar on iOS, so each tab's list uses `contentInsetAdjustmentBehavior="automatic"` to scroll clear of it.

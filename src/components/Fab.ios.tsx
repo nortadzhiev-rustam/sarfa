@@ -1,6 +1,6 @@
 import { Host } from '@expo/ui';
 import { Button, Image } from '@expo/ui/swift-ui';
-import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame, tint } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, environment, frame, tint } from '@expo/ui/swift-ui/modifiers';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
@@ -28,6 +28,9 @@ export function Fab({ kind }: FabProps) {
                 buttonBorderShape('circle'),
                 controlSize('extraLarge'),
                 tint(brand.lime),
+                // Always the light glass, so the lime stays vivid in dark mode and while the tab bar
+                // is dark over the summary band (the dark look washes it out to pale cream).
+                environment('colorScheme', 'light'),
                 accessibilityLabel(FAB_LABEL),
               ]}
             >
