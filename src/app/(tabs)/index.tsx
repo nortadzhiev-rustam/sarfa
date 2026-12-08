@@ -28,17 +28,24 @@ export default function SummaryScreen() {
       : `Потрачено ${Math.round((s.expense / s.income) * 100)}%, отложено ${Math.round((s.saving / s.income) * 100)}% дохода`;
 
   const goalPct = goal.amount > 0 ? Math.min(1, savedAllTime / goal.amount) : 0;
+  const heroBg = t.dark ? brand.greenDark : brand.green;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
+      {/* Green behind the top half, so pulling the list down shows green, not a white gap. */}
+      <View style={[styles.backdrop, { backgroundColor: heroBg }]} />
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         {/* Green summary band */}
-        <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: t.dark ? brand.greenDark : brand.green }]}>
+        <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: heroBg }]}>
           <MonthSwitcher color={brand.lime} />
 
           <Text style={styles.balLabel}>Остаток</Text>
-          <Text style={[styles.balance, negative && { color: brand.coral }]} numberOfLines={1} adjustsFontSizeToFit>
-            {hasIncome ? money(s.balance) : '—'}
+          <Text
+            style={[styles.balance, negative && { color: brand.coral }, !hasIncome && styles.balanceEmpty]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {hasIncome || records.length === 0 ? money(s.balance) : '—'}
           </Text>
           <Text style={styles.balNote}>{balanceNote}</Text>
 
@@ -48,40 +55,47 @@ export default function SummaryScreen() {
             <Total label="Накопления" value={s.saving} color={brand.savingOnGreen} />
           </View>
 
-          <View style={styles.donutWrap}>
-            <Donut
-              size={210}
-              track="rgba(255,255,255,0.12)"
-              slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color }))}
-              center={fmt(s.expense)}
-              caption="расходы, смн"
-              centerColor="#fff"
-              captionColor={brand.lime}
-            />
-          </View>
-
           {s.expenseByCategory.length === 0 ? (
-            <Text style={styles.empty}>В этом месяце расходов пока нет</Text>
+            <View style={styles.heroEmpty}>
+              <Icon name="chart" size={28} color={brand.lime} />
+              <Text style={styles.empty}>В этом месяце расходов пока нет</Text>
+              <Text style={styles.emptyHint}>Нажмите «+», чтобы добавить первую запись</Text>
+            </View>
           ) : (
-            s.expenseByCategory.map((c) => (
-              <View key={c.category.id} style={styles.catRow}>
-                <View style={styles.catTop}>
-                  <Dot color={c.category.color} size={13} />
-                  <Text style={styles.catName} numberOfLines={1}>
-                    {c.category.name} <Text style={styles.catCount}>· {c.count}</Text>
-                  </Text>
-                  <Text style={styles.catSum}>{money(c.sum)}</Text>
-                  <Text style={styles.catPct}>{c.share < 0.01 ? '<1' : Math.round(c.share * 100)}%</Text>
-                </View>
-                <View style={styles.bar}>
-                  <View style={{ width: `${c.share * 100}%`, height: '100%', backgroundColor: c.category.color }} />
-                </View>
-              </View>
-            ))
+            <View style={styles.donutWrap}>
+              <Donut
+                size={200}
+                track="rgba(255,255,255,0.12)"
+                slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color }))}
+                center={fmt(s.expense)}
+                caption="расходы, смн"
+                centerColor="#fff"
+                captionColor={brand.lime}
+              />
+            </View>
           )}
+
+          {s.expenseByCategory.map((c, i) => (
+            <View
+              key={c.category.id}
+              style={[styles.catRow, i === s.expenseByCategory.length - 1 && { borderBottomWidth: 0 }]}
+            >
+              <View style={styles.catTop}>
+                <Dot color={c.category.color} size={13} />
+                <Text style={styles.catName} numberOfLines={1}>
+                  {c.category.name} <Text style={styles.catCount}>· {c.count}</Text>
+                </Text>
+                <Text style={styles.catSum}>{money(c.sum)}</Text>
+                <Text style={styles.catPct}>{c.share < 0.01 ? '<1' : Math.round(c.share * 100)}%</Text>
+              </View>
+              <View style={styles.bar}>
+                <View style={{ width: `${c.share * 100}%`, height: '100%', backgroundColor: c.category.color }} />
+              </View>
+            </View>
+          ))}
         </View>
 
-        <View style={styles.body}>
+        <View style={[styles.body, { backgroundColor: t.bg }]}>
           <Button label="Вставить заметку" icon="paste" kind="ghost" onPress={() => router.push('/import')} />
 
           <Card>
@@ -89,8 +103,11 @@ export default function SummaryScreen() {
             {s.incomeByCategory.length === 0 ? (
               <Text style={{ color: t.muted, marginTop: 6 }}>Доходов за этот месяц нет</Text>
             ) : (
-              s.incomeByCategory.map((c) => (
-                <View key={c.category.id} style={[styles.incRow, { borderColor: t.line }]}>
+              s.incomeByCategory.map((c, i) => (
+                <View
+                  key={c.category.id}
+                  style={[styles.incRow, { borderColor: t.line }, i === s.incomeByCategory.length - 1 && { borderBottomWidth: 0, paddingBottom: 0 }]}
+                >
                   <Dot color={c.category.color} />
                   <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
                     {c.category.name}
@@ -108,7 +125,7 @@ export default function SummaryScreen() {
                 <Text style={[styles.h2, { color: t.ink, flex: 1 }]} numberOfLines={1}>
                   {goal.name || 'Цель накоплений'}
                 </Text>
-                <Text style={{ color: t.muted }}>Изменить</Text>
+                <Icon name="right" size={20} color={t.muted} />
               </View>
               {goal.amount > 0 ? (
                 <>
@@ -152,9 +169,13 @@ function Total({ label, value, color }: { label: string; value: number; color: s
 }
 
 const styles = StyleSheet.create({
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   hero: { paddingHorizontal: 20, paddingBottom: 24, alignItems: 'stretch' },
   balLabel: { color: brand.lime, fontSize: 15, marginTop: 14 },
   balance: { color: '#fff', fontSize: 46, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  balanceEmpty: { opacity: 0.4 },
+  heroEmpty: { alignItems: 'center', gap: 6, paddingTop: 28, paddingBottom: 4 },
+  emptyHint: { color: brand.lime, opacity: 0.7, fontSize: 14, textAlign: 'center' },
   balNote: { color: brand.lime, opacity: 0.8, fontSize: 14, marginTop: 2 },
   totals: {
     flexDirection: 'row',
@@ -167,7 +188,7 @@ const styles = StyleSheet.create({
   totLabel: { color: brand.lime, fontSize: 13 },
   totValue: { fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'] },
   donutWrap: { alignItems: 'center', marginVertical: 22 },
-  empty: { color: brand.lime, textAlign: 'center' },
+  empty: { color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center', marginTop: 4 },
   catRow: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.16)' },
   catTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   catName: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '500' },
@@ -175,7 +196,8 @@ const styles = StyleSheet.create({
   catSum: { color: '#fff', fontWeight: '600', fontSize: 16, fontVariant: ['tabular-nums'] },
   catPct: { color: brand.lime, width: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
   bar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden', marginTop: 7, marginLeft: 23 },
-  body: { padding: 16, gap: 14 },
+  // paddingBottom keeps the last card clear of the floating "+".
+  body: { flexGrow: 1, padding: 16, paddingBottom: 110, gap: 14 },
   h2: { fontSize: 19, fontWeight: '700' },
   incRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   goalHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

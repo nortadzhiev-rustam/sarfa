@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui';
 import { fmt, money, parseAmount } from '@/lib/format';
 import { useData } from '@/store/useData';
@@ -22,6 +22,20 @@ export default function GoalScreen() {
     router.back();
   }
 
+  function confirmRemove() {
+    Alert.alert('Убрать цель?', 'Накопления останутся, пропадут только название и сумма цели.', [
+      { text: 'Отмена', style: 'cancel' },
+      {
+        text: 'Убрать',
+        style: 'destructive',
+        onPress: async () => {
+          await setGoal({ name: '', amount: 0 });
+          router.back();
+        },
+      },
+    ]);
+  }
+
   const input = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }];
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }}>
@@ -39,16 +53,7 @@ export default function GoalScreen() {
       />
       {!valid && <Text style={{ color: t.danger }}>Введите сумму числом</Text>}
       <Button label="Сохранить" icon="check" onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
-      {goal.amount > 0 && (
-        <Button
-          label="Убрать цель"
-          kind="ghost"
-          onPress={async () => {
-            await setGoal({ name: '', amount: 0 });
-            router.back();
-          }}
-        />
-      )}
+      {goal.amount > 0 && <Button label="Убрать цель" icon="trash" kind="danger" onPress={confirmRemove} />}
     </ScrollView>
   );
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { addMonths, monthLabel } from '@/lib/format';
 import { useData } from '@/store/useData';
-import { useTheme } from '@/theme';
+import { brand, useTheme } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
 /** Segmented control: a row of options with one selected. */
@@ -32,7 +32,12 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
           >
-            <Text style={[styles.segText, { color: on ? '#fff' : t.ink }]} numberOfLines={1}>
+            <Text
+              style={[styles.segText, { color: on ? '#fff' : t.ink }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {o.label}
             </Text>
           </Pressable>
@@ -78,18 +83,72 @@ export function Button({
   );
 }
 
-/** Floating "+" that opens the add form. */
+/**
+ * Floating "+" that opens the add form. Lime on deep green, like the brand, so it
+ * stays visible over the green summary band as well as over plain screens.
+ */
 export function Fab({ kind }: { kind?: string }) {
-  const t = useTheme();
   return (
     <Pressable
       onPress={() => router.push(kind ? { pathname: '/add', params: { kind } } : '/add')}
       accessibilityRole="button"
       accessibilityLabel="Добавить запись"
-      style={({ pressed }) => [styles.fab, { backgroundColor: t.accent, transform: [{ scale: pressed ? 0.95 : 1 }] }]}
+      style={({ pressed }) => [styles.fab, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}
     >
-      <Icon name="plus" size={28} color="#fff" />
+      <Icon name="plus" size={28} color={brand.green} />
     </Pressable>
+  );
+}
+
+/** Text button for a stack header, such as "Отмена" or "Сохранить" on a modal. */
+export function HeaderButton({
+  label,
+  onPress,
+  bold,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  bold?: boolean;
+  disabled?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => ({ opacity: disabled ? 0.4 : pressed ? 0.6 : 1, paddingHorizontal: 6 })}
+    >
+      <Text style={{ color: t.tint, fontSize: 17, fontWeight: bold ? '600' : '400' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Centered icon, message and optional action for screens with nothing to show. */
+export function EmptyState({
+  icon,
+  title,
+  text,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  text?: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  const t = useTheme();
+  return (
+    <View style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: t.card, borderColor: t.line }]}>
+        <Icon name={icon} size={28} color={t.muted} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: t.ink }]}>{title}</Text>
+      {text ? <Text style={[styles.emptyText, { color: t.muted }]}>{text}</Text> : null}
+      {action && <Button label={action.label} icon="plus" onPress={action.onPress} style={{ marginTop: 8, alignSelf: 'center' }} />}
+    </View>
   );
 }
 
@@ -144,13 +203,20 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
+    backgroundColor: brand.lime,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,70,60,0.25)',
+    shadowColor: '#00261f',
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  month: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  empty: { alignItems: 'center', paddingHorizontal: 32, paddingVertical: 48, gap: 6 },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  emptyTitle: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  emptyText: { fontSize: 15, textAlign: 'center', lineHeight: 21 },
+  month: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   monthBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   monthText: { fontSize: 17, fontWeight: '600', minWidth: 130, textAlign: 'center' },
   card: { borderRadius: 16, borderWidth: 1, padding: 16 },

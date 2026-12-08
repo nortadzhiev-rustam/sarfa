@@ -8,7 +8,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.dark ? '#8fdc7e' : t.accent,
+        tabBarActiveTintColor: t.tint,
         tabBarInactiveTintColor: t.muted,
         tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line },
         sceneStyle: { backgroundColor: t.bg },

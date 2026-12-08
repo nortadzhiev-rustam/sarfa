@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Icon } from '@/components/Icon';
-import { Button, Dot, Segmented } from '@/components/ui';
+import { Button, Dot, HeaderButton, Segmented } from '@/components/ui';
 import { repo } from '@/db/repo';
 import { addDays, dayLabel, fmt, parseAmount, today } from '@/lib/format';
 import { parseLine } from '@/lib/parse';
@@ -109,7 +109,13 @@ export default function AddScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: editId == null ? 'Новая запись' : 'Запись' }} />
+      <Stack.Screen
+        options={{
+          title: editId == null ? 'Новая запись' : 'Запись',
+          // Reachable while the number pad covers the button at the bottom.
+          headerRight: () => <HeaderButton label="Готово" bold disabled={!valid} onPress={save} />,
+        }}
+      />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Segmented
           options={KINDS}
@@ -121,7 +127,8 @@ export default function AddScreen() {
           colors={{ expense: t.expense, income: t.income, saving: t.saving }}
         />
 
-        <View style={[styles.amountBox, { borderColor: accent }]}>
+        {/* Neutral line until there is an amount: a red line on an empty field reads as an error. */}
+        <View style={[styles.amountBox, { borderColor: valid ? accent : t.line }]}>
           <TextInput
             value={amountText}
             onChangeText={setAmountText}
@@ -137,17 +144,20 @@ export default function AddScreen() {
           <Text style={[styles.cur, { color: t.muted }]}>смн</Text>
         </View>
 
-        <TextInput
-          ref={labelRef}
-          value={label}
-          onChangeText={onLabelChange}
-          placeholder={kind === 'income' ? 'Например, зарплата' : kind === 'saving' ? 'Например, на ноутбук' : 'Например, маркет'}
-          placeholderTextColor={t.muted}
-          returnKeyType="done"
-          onSubmitEditing={save}
-          style={[styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
-          accessibilityLabel="Описание"
-        />
+        <View>
+          <Text style={[styles.label, { color: t.muted }]}>Описание</Text>
+          <TextInput
+            ref={labelRef}
+            value={label}
+            onChangeText={onLabelChange}
+            placeholder={kind === 'income' ? 'Например, зарплата' : kind === 'saving' ? 'Например, на ноутбук' : 'Например, маркет'}
+            placeholderTextColor={t.muted}
+            returnKeyType="done"
+            onSubmitEditing={save}
+            style={[styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
+            accessibilityLabel="Описание"
+          />
+        </View>
 
         {catKind && (
           <View>
