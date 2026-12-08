@@ -40,7 +40,7 @@ npm test            # parser, categoriser, summary, plural and money-format test
 - UI strings live in `src/lib/strings/` (`ru.ts` is the reference; `tg.ts`, `uz.ts` and `en.ts` are typed against it, so a missing key fails `tsc`). Screens read them with `useI18n()` from `src/i18n.ts`, which also gives `money()`, `fmt()`, `dayLabel()` and `monthLabel()` bound to the current language and currency.
 - Plurals follow CLDR (`pluralCategory` in `src/lib/lang.ts`): Russian one/few/many, the others one/other. Tajik and Uzbek keep the noun singular after a number ("5 сабт", "5 ta yozuv").
 - Amounts: Russian, Tajik and Uzbek write "1 234,5 смн" / "1 234,5 $"; English writes "$1,234.50" and "1,234.50 TJS" (`src/lib/currency.ts`, `src/lib/format.ts`). Dates and month names come from a small CLDR table, so nothing depends on Hermes' Intl data.
-- Built-in categories show in the app language until renamed; "Прочее" always does. Keywords are not translated.
+- Built-in categories show in the app language until renamed; "Прочее" always does. Their keywords cover Russian, Tajik, English and Uzbek words (`db/seed.ts`); database version 2 appends the English and Uzbek ones to existing installs without touching keywords the user edited. Uzbek oʻ/gʻ match however the apostrophe is typed.
 - The Tajik and Uzbek text was written without a native speaker and is worth a proofread.
 
 ## Layout
@@ -73,6 +73,5 @@ Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overri
 ## Next steps worth considering
 
 - Export/backup (CSV via expo-sharing, or a JSON backup file).
-- English and Uzbek keywords for the built-in categories: today they match Russian and Tajik words, so English or Uzbek descriptions land in "Прочее" until keywords are added.
 - Sync to a backend once you want the data on more than one device.
 - App icon in the brand green (#00463c), using the splash donut; `assets/icon.png` is still the Expo template icon.

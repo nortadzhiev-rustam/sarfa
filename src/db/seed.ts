@@ -18,6 +18,31 @@ export const SEED_CATEGORIES: Omit<Category, 'sort'>[] = [
   { id: 'i_other', kind: 'income', name: 'Прочее', color: '#a7b4b0', keywords: '', isOther: true },
 ];
 
+/**
+ * English and Uzbek keywords for the built-in categories, added in database version 2. They're
+ * appended to whatever keywords a category has by then (see migrate.ts), so keywords a user typed
+ * or removed stay as they were. A keyword matches anywhere in a description, so each is long or
+ * specific enough not to hide inside unrelated words ("bus", not "bu"; no "gas", which is fuel in
+ * American English and a bill elsewhere).
+ */
+export const SEED_KEYWORDS_V2: Record<string, string> = {
+  e_rent: 'rent, landlord, apartment, ijara, kvartira, uy haqi',
+  e_mort: 'mortgage, ipotek',
+  e_inst: 'instal, loan, credit, debt, nasiya, kredit, qarz, muddatli',
+  e_groc: 'grocer, market, bread, milk, vegetable, fruit, meat, bozor, doʻkon, oziq, meva, sabzavot, goʻsht',
+  e_health:
+    'doctor, pharmac, medic, clinic, hospital, dentist, shifokor, vrach, dorixona, dori, klinika, kasalxona, tahlil, stomatolog',
+  e_bills:
+    'phone, internet, electric, water, utilit, subscri, bill, netflix, spotify, youtube, telefon, svet, elektr, gaz, suv, obuna, kommunal',
+  e_food:
+    'breakfast, lunch, dinner, cafe, café, restaurant, coffee, pizza, nonushta, tushlik, kechki ovqat, kafe, restoran, qahva, kofe, oshxona',
+  e_trans: 'taxi, uber, yandex, bus, metro, subway, fuel, petrol, gasoline, parking, taksi, avtobus, benzin, marshrutka',
+  i_salary: 'salary, wage, payroll, paycheck, bonus, maosh, oylik, avans',
+  i_free: 'freelanc, project, client, invoice, frilans, loyiha, buyurtma, mijoz',
+  i_side: 'side job, part-time, part time, tutor, lesson, qoʻshimcha ish, dars, repetitor',
+  i_gift: 'gift, transfer, sovgʻa, oʻtkazma, yordam, hadya',
+};
+
 /** Colours offered for new categories and in the colour picker. */
 export const PALETTE = [
   '#e8875a', '#ff6f59', '#f2a8c9', '#e06c9f', '#c98bf0', '#b0a2ff', '#6c8cff',

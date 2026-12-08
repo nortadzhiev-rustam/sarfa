@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guessCategory, parseLine, parseNote } from './parse.ts';
+import { SEED_CATEGORIES, SEED_KEYWORDS_V2 } from '../db/seed.ts';
+import { guessCategory, mergeKeywords, parseLine, parseNote, splitKeywords } from './parse.ts';
 import { summarize } from './summary.ts';
 import { fmt, parseAmount, addMonths } from './format.ts';
 import type { Category, MoneyRecord } from './types.ts';
@@ -135,4 +136,65 @@ test('a whole note in dollars parses with the selected currency', () => {
     { kind: 'expense', amount: 12.5, label: 'coffee' },
     { kind: 'expense', amount: 40, label: 'taxi' },
   ]);
+});
+
+test('mergeKeywords appends only what is missing, ignoring case and apostrophe style', () => {
+  assert.equal(mergeKeywords('такси, автобус', 'taxi, Такси, bus'), 'такси, автобус, taxi, bus');
+  assert.equal(mergeKeywords('', 'taxi, bus'), 'taxi, bus');
+  assert.equal(mergeKeywords('такси, ', 'taxi'), 'такси, taxi');
+  assert.equal(mergeKeywords("do'kon", 'doʻkon'), "do'kon", 'an apostrophe variant counts as present');
+  const unchanged = 'такси, taxi';
+  assert.equal(mergeKeywords(unchanged, 'TAXI'), unchanged);
+});
+
+/** The built-in categories as a database has them after migration 2. */
+const BUILT_IN: Category[] = SEED_CATEGORIES.map((c, i) => ({
+  ...c,
+  sort: c.isOther ? 10000 : i,
+  keywords: mergeKeywords(c.keywords, SEED_KEYWORDS_V2[c.id] ?? ''),
+}));
+
+test('English and Uzbek keywords cover exactly the built-in categories other than "Прочее"', () => {
+  const ids = SEED_CATEGORIES.filter((c) => !c.isOther).map((c) => c.id).sort();
+  assert.deepEqual(Object.keys(SEED_KEYWORDS_V2).sort(), ids);
+});
+
+test('every built-in keyword, typed as a description, lands in its own category', () => {
+  for (const c of BUILT_IN.filter((x) => !x.isOther)) {
+    for (const k of splitKeywords(c.keywords)) assert.equal(guessCategory(k, c.kind, BUILT_IN), c.id, `"${k}"`);
+  }
+});
+
+test('English and Uzbek descriptions find the built-in categories', () => {
+  const cases: [string, 'expense' | 'income', string][] = [
+    ['Taxi to the airport', 'expense', 'e_trans'],
+    ['Uber home', 'expense', 'e_trans'],
+    ['parking', 'expense', 'e_trans'],
+    ['Supermarket', 'expense', 'e_groc'],
+    ['coffee with Ali', 'expense', 'e_food'],
+    ['Electricity bill', 'expense', 'e_bills'],
+    ['Netflix', 'expense', 'e_bills'],
+    ['pharmacy', 'expense', 'e_health'],
+    ['April rent', 'expense', 'e_rent'],
+    ['car loan', 'expense', 'e_inst'],
+    ['Salary', 'income', 'i_salary'],
+    ['Invoice #12 for client', 'income', 'i_free'],
+    ['Birthday gift', 'income', 'i_gift'],
+    ['taksi', 'expense', 'e_trans'],
+    ['Nonushta', 'expense', 'e_food'],
+    ['dorixona', 'expense', 'e_health'],
+    ['kvartira ijarasi', 'expense', 'e_rent'],
+    ['Oylik', 'income', 'i_salary'],
+    ['Repetitor darslari', 'income', 'i_side'],
+    ['onamdan sovgʻa', 'income', 'i_gift'],
+    ['something else', 'expense', 'e_other'],
+  ];
+  for (const [label, kind, id] of cases) assert.equal(guessCategory(label, kind, BUILT_IN), id, label);
+});
+
+test("Uzbek oʻ and gʻ match however the apostrophe is typed", () => {
+  for (const label of ['doʻkon', "do'kon", 'do‘kon', 'do’kon', 'do`kon']) {
+    assert.equal(guessCategory(label, 'expense', BUILT_IN), 'e_groc', label);
+  }
+  assert.equal(guessCategory("o'tkazma", 'income', BUILT_IN), 'i_gift');
 });

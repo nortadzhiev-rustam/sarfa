@@ -96,6 +96,30 @@ export function splitKeywords(keywords: string): string[] {
 }
 
 /**
+ * Lower case, with every apostrophe written one way: Uzbek "oʻ" and "gʻ" are typed as ʻ, ', ‘, ’
+ * or `, and all of them should match the same keyword.
+ */
+const fold = (s: string) => s.toLowerCase().replace(/[ʻʼ'‘’`]/g, "'");
+
+/**
+ * Adds the keywords from `extra` that `existing` doesn't have yet (ignoring case and apostrophe
+ * style), after the existing ones, which keep their order. Returns `existing` unchanged when
+ * there is nothing to add.
+ */
+export function mergeKeywords(existing: string, extra: string): string {
+  const have = new Set(splitKeywords(existing).map(fold));
+  const add = splitKeywords(extra).filter((k) => {
+    const f = fold(k);
+    if (have.has(f)) return false;
+    have.add(f);
+    return true;
+  });
+  if (!add.length) return existing;
+  const base = existing.trim().replace(/,\s*$/, '');
+  return base ? `${base}, ${add.join(', ')}` : add.join(', ');
+}
+
+/**
  * Picks a category for a label. A remembered manual choice wins; otherwise
  * the longest matching keyword wins, and on a tie the later category wins
  * (so a category the user added later beats a built-in one).
@@ -111,12 +135,12 @@ export function guessCategory(
   const remembered = overrides[overrideKey(kind, label)];
   if (remembered && ofKind.some((c) => c.id === remembered)) return remembered;
 
-  const l = label.toLowerCase();
+  const l = fold(label);
   let best = other?.id ?? '';
   let bestLen = 0;
   for (const c of ofKind) {
     if (c.isOther) continue;
-    for (const k of splitKeywords(c.keywords)) {
+    for (const k of splitKeywords(c.keywords).map(fold)) {
       if (l.includes(k) && k.length >= bestLen) {
         best = c.id;
         bestLen = k.length;
