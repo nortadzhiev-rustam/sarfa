@@ -12,10 +12,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Icon } from '@/components/Icon';
+import { DateField } from '@/components/DateField';
 import { Button, Dot, Segmented } from '@/components/ui';
 import { repo } from '@/db/repo';
-import { addDays, dayLabel, fmt, parseAmount, today } from '@/lib/format';
+import { fmt, parseAmount, today } from '@/lib/format';
 import { parseLine } from '@/lib/parse';
 import type { RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
@@ -184,19 +184,7 @@ export default function AddScreen() {
 
         <View>
           <Text style={[styles.label, { color: t.muted }]}>Дата</Text>
-          <View style={[styles.dateRow, { borderColor: t.line, backgroundColor: t.card }]}>
-            <Pressable onPress={() => setDate(addDays(date, -1))} style={styles.dateBtn} accessibilityLabel="На день раньше">
-              <Icon name="left" color={t.ink} />
-            </Pressable>
-            <Text style={{ color: t.ink, fontSize: 16, fontWeight: '600', flex: 1, textAlign: 'center' }}>{dayLabel(date)}</Text>
-            <Pressable
-              onPress={() => date < today() && setDate(addDays(date, 1))}
-              style={[styles.dateBtn, { opacity: date < today() ? 1 : 0.3 }]}
-              accessibilityLabel="На день позже"
-            >
-              <Icon name="right" color={t.ink} />
-            </Pressable>
-          </View>
+          <DateField value={date} onChange={setDate} />
           {date !== today() && (
             <Pressable onPress={() => setDate(today())} hitSlop={8}>
               <Text style={{ color: t.accent, marginTop: 8, fontWeight: '600' }}>Вернуть на сегодня</Text>
@@ -220,6 +208,4 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 12, minHeight: 40 },
-  dateRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, minHeight: 50 },
-  dateBtn: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
 });

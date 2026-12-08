@@ -31,10 +31,23 @@ export function toDateKey(d: Date): string {
 
 export const today = () => toDateKey(new Date());
 
+/** Records can't be dated in the future: a later key comes back as today. */
+export function notAfterToday(key: string): string {
+  const t = today();
+  return key > t ? t : key;
+}
+
 /** Parses YYYY-MM-DD as a local date (date-only strings would parse as UTC). */
 export function fromDateKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
+}
+
+/** The last moment of a local day, so pickers that compare full timestamps still allow that day. */
+export function endOfDay(key: string): Date {
+  const d = fromDateKey(key);
+  d.setHours(23, 59, 59, 999);
+  return d;
 }
 
 export function addDays(key: string, days: number): string {

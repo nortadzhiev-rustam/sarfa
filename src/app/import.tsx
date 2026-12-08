@@ -2,10 +2,10 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Icon } from '@/components/Icon';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { DateField } from '@/components/DateField';
 import { Button, Dot, Segmented } from '@/components/ui';
-import { addDays, dayLabel, money, plural, today } from '@/lib/format';
+import { money, plural, today } from '@/lib/format';
 import { parseNote } from '@/lib/parse';
 import type { RecordKind } from '@/lib/types';
 import { useData } from '@/store/useData';
@@ -70,21 +70,7 @@ export default function ImportScreen() {
         />
         <Button label="Вставить из буфера" icon="paste" kind="ghost" onPress={paste} />
 
-        <View style={[styles.dateRow, { borderColor: t.line, backgroundColor: t.card }]}>
-          <Pressable onPress={() => setDate(addDays(date, -1))} style={styles.dateBtn} accessibilityLabel="На день раньше">
-            <Icon name="left" color={t.ink} />
-          </Pressable>
-          <Text style={{ color: t.ink, fontSize: 16, flex: 1, textAlign: 'center' }}>
-            Дата всех записей: <Text style={{ fontWeight: '700' }}>{dayLabel(date)}</Text>
-          </Text>
-          <Pressable
-            onPress={() => date < today() && setDate(addDays(date, 1))}
-            style={[styles.dateBtn, { opacity: date < today() ? 1 : 0.3 }]}
-            accessibilityLabel="На день позже"
-          >
-            <Icon name="right" color={t.ink} />
-          </Pressable>
-        </View>
+        <DateField value={date} onChange={setDate} prefix="Дата всех записей" />
 
         {rows.length > 0 && (
           <View>
@@ -129,8 +115,6 @@ export default function ImportScreen() {
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 14, paddingBottom: 40 },
   area: { borderWidth: 1, borderRadius: 12, padding: 14, minHeight: 180, fontSize: 16, lineHeight: 24 },
-  dateRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, minHeight: 50 },
-  dateBtn: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
-  h: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  h:{ fontSize: 17, fontWeight: '700', marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });
