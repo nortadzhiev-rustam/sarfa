@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <!--
-  App Store "Product page header" and "Search results" artwork for Сарфа.
-  Rendered by render.sh with headless Chrome:
+  App Store "Product page header" and "Search results" artwork and the Google Play
+  feature graphic for Сарфа. Rendered by render.sh with headless Chrome:
     creative.html?kind=header&lang=ru      -> 3840 x 1646 (21:9)
     creative.html?kind=search&lang=en-US   -> 3840 x 2560 (3:2)
+    creative.html?kind=feature&lang=ru     -> 1024 x 500 (Google Play)
   Everything that must stay readable sits inside Apple's art safe area
   (header: 1646 x 661 at 1097,493; search: 2168 x 1030 at 836,765).
   Add &guides=1 to outline the safe area while editing.
@@ -210,6 +211,20 @@ if (kind === 'header') {
   add(`<div class="abs" style="left:${tx}px;top:${S.y}px;width:${S.x + S.w - tx}px;height:${S.h}px;display:flex;flex-direction:column;justify-content:center">
     <div class="headline" style="font-size:122px">${T.hdr1}<br><span class="accent">${T.hdr2}</span></div>
     <div class="sub" style="font-size:52px;margin-top:40px">${T.hdrSub}</div>
+  </div>`);
+} else if (kind === 'feature') {
+  // Google Play feature graphic: the header's ring and headline, kept clear of the edges
+  // (Play crops it on some surfaces and centres a play button on it when there's a video).
+  const W = 1024, H = 500;
+  Object.assign(canvas.style, { width: W + 'px', height: H + 'px',
+    background: 'radial-gradient(ellipse 70% 110% at 30% 50%, #0e7a66 0%, #00463c 50%, #002a24 100%)' });
+  const ring = 280, rx = 110, ry = (H - ring) / 2;
+  add(orbits(rx + ring / 2, ry + ring / 2, [210, 320, 450, 600], 0.09));
+  add(brandRing(ring, rx, ry));
+  const tx = rx + ring + 56;
+  add(`<div class="abs" style="left:${tx}px;top:0;width:${W - 70 - tx}px;height:${H}px;display:flex;flex-direction:column;justify-content:center">
+    <div class="headline" style="font-size:56px">${T.hdr1}<br><span class="accent">${T.hdr2}</span></div>
+    <div class="sub" style="font-size:23px;margin-top:20px">${T.hdrSub}</div>
   </div>`);
 } else {
   const W = 3840, H = 2560, S = { x: 836, y: 765, w: 2168, h: 1030 };

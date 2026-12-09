@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Donut } from '@/components/Donut';
@@ -44,10 +45,19 @@ export default function SummaryScreen() {
   const setBarOverDark = useTabBar((st) => st.setOverDark);
   const bandBottom = useRef(0);
   const scrollY = useRef(0);
-  const reportBar = () => setBarOverDark(bandBottom.current - scrollY.current > height - TAB_BAR_MIDDLE);
+  // Android draws the status bar over the band itself, so its icons go light while the band is
+  // behind them (iOS already keeps them legible there). Leaving the tab unmounts the override.
+  const focused = useIsFocused();
+  const [bandUnderStatus, setBandUnderStatus] = useState(true);
+  const reportBar = () => {
+    setBarOverDark(bandBottom.current - scrollY.current > height - TAB_BAR_MIDDLE);
+    const under = bandBottom.current === 0 || scrollY.current < bandBottom.current - insets.top;
+    if (under !== bandUnderStatus) setBandUnderStatus(under);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {Platform.OS === 'android' && focused && bandUnderStatus && <StatusBar style="light" />}
       {/* Green behind the top half, so pulling the list down shows green, not a white gap. */}
       <View style={[styles.backdrop, { backgroundColor: heroBg }]} />
       <ScrollView

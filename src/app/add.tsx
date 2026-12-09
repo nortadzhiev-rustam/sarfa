@@ -156,6 +156,10 @@ export default function AddScreen() {
             onChangeText={onLabelChange}
             placeholder={s.add.placeholder[kind]}
             placeholderTextColor={t.muted}
+            // Short labels like "бозор" or "такси" pick the category by keyword: autocorrect would
+            // rewrite them, and Android's spell checker underlines anything outside its dictionary.
+            autoCorrect={false}
+            spellCheck={false}
             returnKeyType="done"
             onSubmitEditing={save}
             style={[styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.card }]}
