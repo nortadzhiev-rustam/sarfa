@@ -95,11 +95,10 @@
       "messagingAndChat": false,
       "parentalControls": false,
       "userGeneratedContent": false,
-      "seventeenPlus": false
-    },
-    "review": {
-      "demoRequired": false,
-      "notes": "Сарфа works fully offline: no account, no sign-in, no network. Tap + to add a record, or \"Вставить заметку\" / \"Paste a note\" on the overview to paste a list such as \"150 - taxi\". The gear on the overview opens Settings (language and currency)."
+      "seventeenPlus": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE"
     }
   }
 }
