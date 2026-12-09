@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<!--
+  App Store "Product page header" and "Search results" artwork for Сарфа.
+  Rendered by render.sh with headless Chrome:
+    creative.html?kind=header&lang=ru      -> 3840 x 1646 (21:9)
+    creative.html?kind=search&lang=en-US   -> 3840 x 2560 (3:2)
+  Everything that must stay readable sits inside Apple's art safe area
+  (header: 1646 x 661 at 1097,493; search: 2168 x 1030 at 836,765).
+  Add &guides=1 to outline the safe area while editing.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  #canvas { position: relative; overflow: hidden; }
+  .abs { position: absolute; }
+  .safe { position: absolute; }
+  .guides .safe { outline: 6px dashed rgba(255, 80, 80, 0.9); }
+
+  .headline { font-weight: 800; letter-spacing: -0.02em; line-height: 1.02; }
+  .headline .accent { color: #d6f5a3; }
+  .sub { color: rgba(230, 245, 200, 0.78); font-weight: 500; line-height: 1.25; }
+
+  .card {
+    position: absolute;
+    background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04));
+    border: 3px solid rgba(230, 245, 200, 0.14);
+    border-radius: 56px;
+    box-shadow: 0 40px 90px rgba(0, 18, 14, 0.45);
+    padding: 52px 60px;
+  }
+  .label { color: rgba(230, 245, 200, 0.72); font-weight: 500; }
+  .row { display: flex; align-items: center; }
+  .dot { border-radius: 30%; flex: none; }
+  .grow { flex: 1; min-width: 0; }
+  .amt { font-weight: 700; white-space: nowrap; }
+  .muted { color: rgba(230, 245, 200, 0.6); }
+  .bar { background: rgba(230, 245, 200, 0.14); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; }
+</style>
+</head>
+<body>
+<div id="canvas"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') || 'header';
+const lang = q.get('lang') || 'ru';
+
+// Category colors from src/db/seed.ts; on-green totals from src/theme.ts.
+const C = {
+  rent: '#e8875a', groc: '#7ccf6b', bills: '#f5c84c', food: '#c98bf0',
+  health: '#5fb3f0', trans: '#4fd1c5', other: '#a7b4b0',
+  income: '#bff0a8', expense: '#ffb3a6', saving: '#a9d8ff',
+};
+
+// Same sample month as the App Store screenshots: 1 814 spent across seven categories.
+const NB = ' ';
+const group = (n, sep) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+const T = {
+  ru: {
+    num: n => group(n, NB),
+    money: (n, sign = '') => sign + group(n, NB) + NB + 'смн',
+    hdr1: 'Ваши деньги —', hdr2: 'только у вас',
+    hdrSub: 'Без регистрации и интернета.<br>Всё хранится на телефоне.',
+    srch1: 'Видно, куда', srch2: 'уходят деньги',
+    left: 'Остаток', income: 'Доходы', expense: 'Расходы', saving: 'Накопления',
+    spent: 'расходы, смн',
+    cats: { rent: 'Аренда', groc: 'Продукты', bills: 'Счета и подписки', food: 'Еда вне дома',
+            health: 'Здоровье', trans: 'Транспорт', other: 'Прочее' },
+    tx: [
+      ['Обед в кафе', 'Еда вне дома', C.food, 45, '−'],
+      ['Зарплата', 'Доход', C.groc, 3200, '+'],
+      ['Такси', 'Транспорт', C.trans, 14, '−'],
+      ['Аптека', 'Здоровье', C.health, 32, '−'],
+    ],
+    month: 'Декабрь',
+  },
+  'en-US': {
+    num: n => group(n, ','),
+    money: (n, sign = '') => sign + '$' + group(n, ','),
+    hdr1: 'Your money', hdr2: 'stays with you',
+    hdrSub: 'No sign-up, no internet.<br>Everything stays on your phone.',
+    srch1: 'See where', srch2: 'your money goes',
+    left: 'Balance', income: 'Income', expense: 'Expenses', saving: 'Savings',
+    spent: 'spent, $',
+    cats: { rent: 'Rent', groc: 'Groceries', bills: 'Bills & subscriptions', food: 'Eating out',
+            health: 'Health', trans: 'Transport', other: 'Other' },
+    tx: [
+      ['Lunch at a cafe', 'Eating out', C.food, 45, '−'],
+      ['Salary', 'Income', C.groc, 3200, '+'],
+      ['Taxi', 'Transport', C.trans, 14, '−'],
+      ['Pharmacy', 'Health', C.health, 32, '−'],
+    ],
+    month: 'December',
+  },
+}[lang];
+
+const spend = [['rent', 900], ['groc', 300], ['bills', 216], ['food', 175], ['health', 120], ['trans', 58], ['other', 45]];
+const total = spend.reduce((s, [, v]) => s + v, 0);
+
+const canvas = document.getElementById('canvas');
+if (q.get('guides')) document.body.classList.add('guides');
+
+function add(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  const n = t.content.firstChild;
+  canvas.appendChild(n);
+  return n;
+}
+
+// The app icon's ring: coral, lime and blue arcs, open on the right. Drawn in the icon's
+// own 1024 coordinate space (centre 512,512, radius 290, stroke 150) and scaled by CSS.
+function brandRing(size, x, y) {
+  return `<svg class="abs" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px;overflow:visible" viewBox="137 137 750 750">
+    <defs><filter id="sh${size}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#00140f" flood-opacity="0.5"/></filter></defs>
+    <g filter="url(#sh${size})">
+      <path d="M727.51 317.95A290 290 0 0 0 401.02 244.07" stroke="#ff6f59" stroke-width="150" fill="none"/>
+      <path d="M387.15 250.25A290 290 0 0 0 415.2 785.37" stroke="#e6f5c8" stroke-width="150" fill="none"/>
+      <path d="M429.64 790.06A290 290 0 0 0 727.51 706.05" stroke="#a9d8ff" stroke-width="150" fill="none"/>
+      <circle cx="727.51" cy="317.95" r="75" fill="#ff6f59"/>
+      <circle cx="727.51" cy="706.05" r="75" fill="#a9d8ff"/>
+    </g></svg>`;
+}
+
+// The Overview screen's donut: one arc per category, clockwise from 12 o'clock, thin gaps.
+function donut(size, x, y, thickness) {
+  const r = (size - thickness) / 2, c = size / 2, gap = 1.4;
+  const p = deg => [c + r * Math.cos(deg * Math.PI / 180), c + r * Math.sin(deg * Math.PI / 180)];
+  let a = -90, arcs = '';
+  for (const [k, v] of spend) {
+    const sweep = (v / total) * 360;
+    const a0 = a + gap / 2, a1 = a + sweep - gap / 2;
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    arcs += `<path d="M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${C[k]}" stroke-width="${thickness}" fill="none"/>`;
+    a += sweep;
+  }
+  return `<svg class="abs" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px;overflow:visible" viewBox="0 0 ${size} ${size}">
+    <defs><filter id="dsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="24" stdDeviation="30" flood-color="#00140f" flood-opacity="0.45"/></filter></defs>
+    <g filter="url(#dsh)">${arcs}</g></svg>`;
+}
+
+// Faint concentric "orbit" lines that carry the ring motif out to the edges.
+function orbits(cx, cy, radii, alpha = 0.075) {
+  return `<svg class="abs" style="left:0;top:0;width:100%;height:100%">
+    ${radii.map((r, i) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(230,245,200,${Math.max(alpha - i * 0.012, 0.02)})" stroke-width="4"/>`).join('')}
+  </svg>`;
+}
+
+function txCard(x, y, w, rows, opts = {}) {
+  const fs = opts.fs || 50;
+  const items = rows.map(([title, cat, col, n, sign]) => `
+    <div class="row" style="gap:${fs * 0.6}px;padding:${fs * 0.42}px 0">
+      <span class="dot" style="width:${fs * 0.62}px;height:${fs * 0.62}px;background:${col}"></span>
+      <div class="grow"><div style="font-size:${fs}px;font-weight:600">${title}</div>
+        <div class="muted" style="font-size:${fs * 0.74}px;margin-top:6px">${cat}</div></div>
+      <div class="amt" style="font-size:${fs}px;color:${sign === '+' ? C.income : '#fff'}">${T.money(n, sign)}</div>
+    </div>`).join('<div style="height:2px;background:rgba(230,245,200,0.1)"></div>');
+  return add(`<div class="card" style="left:${x}px;top:${y}px;width:${w}px;${opts.style || ''}">${items}</div>`);
+}
+
+function balanceCard(x, y, w, opts = {}) {
+  const fs = opts.fs || 50;
+  const stats = [[T.income, 7700, C.income], [T.expense, 1814, C.expense], [T.saving, 1000, C.saving]];
+  return add(`<div class="card" style="left:${x}px;top:${y}px;width:${w}px;${opts.style || ''}">
+    <div class="label" style="font-size:${fs * 0.9}px">${T.left} · ${T.month}</div>
+    <div style="font-size:${fs * 2.3}px;font-weight:800;letter-spacing:-0.02em;margin:${fs * 0.15}px 0 ${fs * 0.5}px">${T.money(4886)}</div>
+    <div class="row" style="gap:${fs * 1.1}px">
+      ${stats.map(([l, n, col]) => `<div><div class="label" style="font-size:${fs * 0.72}px">${l}</div>
+        <div style="font-size:${fs * 1.12}px;font-weight:800;color:${col}">${T.num(n)}</div></div>`).join('')}
+    </div></div>`);
+}
+
+function catRows(keys, fs) {
+  const rows = keys.map(k => {
+    const v = spend.find(s => s[0] === k)[1], pct = Math.round(v / total * 100);
+    return `<div style="margin-bottom:${fs * 0.75}px">
+      <div class="row" style="gap:${fs * 0.5}px;margin-bottom:${fs * 0.32}px">
+        <span class="dot" style="width:${fs * 0.6}px;height:${fs * 0.6}px;background:${C[k]}"></span>
+        <span class="grow" style="font-size:${fs}px;font-weight:600;white-space:nowrap">${T.cats[k]}</span>
+        <span class="amt" style="font-size:${fs}px">${T.money(v)}</span>
+        <span class="muted" style="font-size:${fs * 0.86}px;width:${fs * 2.1}px;text-align:right">${pct}%</span>
+      </div>
+      <div class="bar" style="height:${fs * 0.24}px;margin-left:${fs * 1.1}px"><i style="width:${pct * 2}%;background:${C[k]}"></i></div>
+    </div>`;
+  }).join('');
+  return rows;
+}
+
+if (kind === 'header') {
+  const W = 3840, H = 1646, S = { x: 1097, y: 493, w: 1646, h: 661 };
+  Object.assign(canvas.style, { width: W + 'px', height: H + 'px',
+    background: 'radial-gradient(ellipse 60% 95% at 44% 50%, #0e7a66 0%, #00463c 48%, #002a24 100%)' });
+  const ring = 560, rx = S.x + 36, ry = S.y + (S.h - ring) / 2;
+  add(orbits(rx + ring / 2, ry + ring / 2, [420, 640, 900, 1200, 1540]));
+  // Wings, outside the safe area: seen only on wider layouts, so they are decoration.
+  balanceCard(170, 520, 820, { fs: 46, style: 'transform:rotate(-4deg);opacity:0.92' });
+  txCard(2905, 680, 800, T.tx.slice(0, 3), { fs: 44, style: 'transform:rotate(3.5deg);opacity:0.92' });
+  add(`<div class="safe" style="left:${S.x}px;top:${S.y}px;width:${S.w}px;height:${S.h}px"></div>`);
+  add(brandRing(ring, rx, ry));
+  const tx = rx + ring + 72;
+  add(`<div class="abs" style="left:${tx}px;top:${S.y}px;width:${S.x + S.w - tx}px;height:${S.h}px;display:flex;flex-direction:column;justify-content:center">
+    <div class="headline" style="font-size:122px">${T.hdr1}<br><span class="accent">${T.hdr2}</span></div>
+    <div class="sub" style="font-size:52px;margin-top:40px">${T.hdrSub}</div>
+  </div>`);
+} else {
+  const W = 3840, H = 2560, S = { x: 836, y: 765, w: 2168, h: 1030 };
+  Object.assign(canvas.style, { width: W + 'px', height: H + 'px',
+    background: 'radial-gradient(ellipse 62% 70% at 36% 50%, #0e7a66 0%, #00463c 50%, #002a24 100%)' });
+  const d = 900, dx = S.x + 44, dy = S.y + (S.h - d) / 2;
+  add(orbits(dx + d / 2, dy + d / 2, [620, 860, 1140, 1460, 1820]));
+  // Decoration outside the safe area.
+  balanceCard(140, 170, 900, { fs: 48, style: 'transform:rotate(-3deg);opacity:0.9' });
+  txCard(2860, 1930, 860, T.tx.slice(0, 2), { fs: 46, style: 'transform:rotate(3deg);opacity:0.9' });
+  txCard(160, 1960, 780, [T.tx[3]], { fs: 46, style: 'transform:rotate(-2.5deg);opacity:0.85' });
+  add(brandRing(300, 3380, 220));
+  add(`<div class="safe" style="left:${S.x}px;top:${S.y}px;width:${S.w}px;height:${S.h}px"></div>`);
+  add(donut(d, dx, dy, 128));
+  add(`<div class="abs" style="left:${dx}px;top:${dy}px;width:${d}px;height:${d}px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="font-size:170px;font-weight:800;letter-spacing:0.01em">${T.num(total)}</div>
+    <div class="label" style="font-size:60px;margin-top:4px">${T.spent}</div></div>`);
+  // Headline and top three categories, centred vertically, kept 40px inside the safe area.
+  const tx = dx + d + 104, tw = S.x + S.w - 40 - tx;
+  add(`<div class="abs" style="left:${tx}px;top:${S.y}px;width:${tw}px;height:${S.h}px;display:flex;flex-direction:column;justify-content:center">
+    <div class="headline" style="font-size:128px;margin-bottom:70px">${T.srch1}<br><span class="accent">${T.srch2}</span></div>
+    ${catRows(['rent', 'groc', 'bills'], 56)}</div>`);
+}
+document.title = 'ready';
+</script>
+</body>
+</html>

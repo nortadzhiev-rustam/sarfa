@@ -85,6 +85,7 @@ The first build asks you to sign in with your Apple ID (and creates the App Stor
 - **Privacy**: `PRIVACY.md` (linked as the privacy policy URL). In App Store Connect → App Privacy, choose "Data Not Collected".
 - **Fill in App Store Connect yourself**: App Review contact (name, email, phone) and pricing/availability. Review note to paste: "Сарфа works fully offline: no account, no sign-in, no network. Tap + to add a record, or «Вставить заметку» / “Paste a note” on the overview to paste a list such as “150 - taxi”. The gear on the overview opens Settings (language and currency)."
 - **Icon**: source `assets/icon.svg`; `assets/icon.png` (opaque) and `assets/icon-dark.png` (transparent) are the iOS light and dark icons.
+- **Header and search-results artwork** (iOS 27 product page): `store/creative/{ru,en-US}/header.png` (3840×1646) and `search-results.png` (3840×2560), opaque PNG. Text and key art stay inside Apple's art safe area. Source `store/creative/creative.html`; regenerate with `store/creative/render.sh` (needs Google Chrome). `eas metadata` doesn't upload these, so add them in App Store Connect → the version's Product Page Information → Header and Search Results.
 
 ## Next steps worth considering
 
