@@ -1,0 +1,104 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 Rustam Nortadzhiev",
+    "categories": [
+      "FINANCE",
+      "PRODUCTIVITY"
+    ],
+    "info": {
+      "ru": {
+        "title": "Сарфа: расходы и доходы",
+        "subtitle": "Учёт денег без интернета",
+        "promoText": "Записывайте траты за секунды, вставляйте списки из Заметок и смотрите, куда уходят деньги. Без регистрации и без интернета.",
+        "description": "Сарфа — простой учёт расходов, доходов и накоплений. Всё хранится только на вашем телефоне: без регистрации, без интернета, без рекламы.\n\nОБЗОР МЕСЯЦА\n• Остаток: доходы минус расходы и накопления.\n• Диаграмма трат по категориям и доля каждой.\n• Цель накоплений и сколько до неё осталось.\n\nБЫСТРАЯ ЗАПИСЬ\n• Сумма и описание — категория подбирается сама по ключевым словам.\n• Напишите «150 такси», и Сарфа заполнит и сумму, и описание.\n• Если выбрали категорию вручную, приложение это запомнит.\n\nВСТАВКА ЗАМЕТКИ\n• Скопируйте список трат из «Заметок» — «150 смн - телефон», «88 смн - маркет» — и добавьте все записи разом.\n• Строки «Доходы», «Накопления» и «Расходы» переключают тип записей под ними.\n\nДЛЯ ВАС\n• Языки: русский, тоҷикӣ, oʻzbekcha, English.\n• Валюты: сомони, рубль, доллар, евро, сум.\n• Свои категории, цвета и ключевые слова.\n• Светлая и тёмная тема.\n\nПРИВАТНОСТЬ\nСарфа ничего не собирает и никуда не отправляет. Записи живут в базе на устройстве и удаляются вместе с приложением.",
+        "keywords": [
+          "бюджет",
+          "траты",
+          "финансы",
+          "копилка",
+          "накопления",
+          "кошелек",
+          "деньги",
+          "зарплата",
+          "сомони",
+          "семейный",
+          "трекер",
+          "цель"
+        ],
+        "privacyPolicyUrl": "https://github.com/nortadzhiev-rustam/sarfa/blob/master/PRIVACY.md",
+        "supportUrl": "https://github.com/nortadzhiev-rustam/sarfa/issues",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/screenshots/ru/1-overview.png",
+            "./store/screenshots/ru/2-records.png",
+            "./store/screenshots/ru/3-add.png",
+            "./store/screenshots/ru/4-note.png",
+            "./store/screenshots/ru/5-settings.png"
+          ]
+        }
+      },
+      "en-US": {
+        "title": "Sarfa: Expense Tracker",
+        "subtitle": "Budget, income and savings",
+        "promoText": "Log spending in seconds, paste lists from Notes and see where your money goes. No sign-up and no internet needed.",
+        "description": "Sarfa is a simple tracker for expenses, income and savings. Everything stays on your phone: no sign-up, no internet, no ads.\n\nYOUR MONTH AT A GLANCE\n• Balance: income minus expenses and savings.\n• A chart of spending by category, with each category's share.\n• A savings goal and how far you have to go.\n\nQUICK ENTRY\n• Type an amount and a description; the category is picked by keywords.\n• Type \"150 taxi\" and Sarfa fills in both the amount and the description.\n• Pick a category by hand once, and Sarfa remembers it.\n\nPASTE A NOTE\n• Copy a spending list from Notes (\"150 - phone bill\", \"88 - groceries\") and add every line at once.\n• Lines saying \"Income\", \"Savings\" or \"Expenses\" switch the type of the lines below them.\n\nMADE FOR YOU\n• Languages: Russian, Tajik, Uzbek, English.\n• Currencies: somoni, ruble, dollar, euro, sum.\n• Your own categories, colors and keywords.\n• Light and dark mode.\n\nPRIVACY\nSarfa collects nothing and sends nothing anywhere. Your records live in a database on your device and are deleted with the app.",
+        "keywords": [
+          "budget",
+          "spending",
+          "money",
+          "finance",
+          "goal",
+          "offline",
+          "wallet",
+          "salary",
+          "somoni",
+          "personal",
+          "bills",
+          "cash",
+          "ledger",
+          "planner"
+        ],
+        "privacyPolicyUrl": "https://github.com/nortadzhiev-rustam/sarfa/blob/master/PRIVACY.md",
+        "supportUrl": "https://github.com/nortadzhiev-rustam/sarfa/issues",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/screenshots/en-US/1-overview.png",
+            "./store/screenshots/en-US/2-records.png",
+            "./store/screenshots/en-US/3-add.png",
+            "./store/screenshots/en-US/4-note.png",
+            "./store/screenshots/en-US/5-settings.png"
+          ]
+        }
+      }
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "gunsOrOtherWeapons": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "violenceRealistic": "NONE",
+      "unrestrictedWebAccess": false,
+      "gambling": false,
+      "lootBox": false,
+      "advertising": false,
+      "ageAssurance": false,
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false,
+      "seventeenPlus": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE"
+    }
+  }
+}

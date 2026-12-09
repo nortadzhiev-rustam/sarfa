@@ -70,6 +70,22 @@ Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overri
 2. Otherwise, the longest matching keyword wins; on a tie the newer category wins.
 3. Nothing matched → "Прочее".
 
+## Releasing to the App Store
+
+EAS project `@rustamnortadzhiev/sarfa` (`eas.json`, `app.json` → `extra.eas.projectId`). The app ships for iPhone only and declares no non-exempt encryption.
+
+```bash
+npx eas-cli@latest build -p ios --profile production --auto-submit   # build in the cloud and upload to App Store Connect
+npx eas-cli@latest metadata:push                                     # listing from store.config.json, after the first upload
+```
+
+The first build asks you to sign in with your Apple ID (and creates the App Store Connect app "Сарфа: расходы и доходы", primary language Russian). Build numbers increase on EAS automatically.
+
+- **Listing**: `store.config.json` (Russian and English): name, subtitle, description, keywords, categories, age rating, privacy and support URLs. Screenshots are in `store/screenshots/{ru,en-US}` (6.9″, 1320×2868, no alpha). Check it with `npx eas-cli@latest metadata:lint`.
+- **Privacy**: `PRIVACY.md` (linked as the privacy policy URL). In App Store Connect → App Privacy, choose "Data Not Collected".
+- **Fill in App Store Connect yourself**: App Review contact (name, email, phone) and pricing/availability. Review note to paste: "Сарфа works fully offline: no account, no sign-in, no network. Tap + to add a record, or «Вставить заметку» / “Paste a note” on the overview to paste a list such as “150 - taxi”. The gear on the overview opens Settings (language and currency)."
+- **Icon**: source `assets/icon.svg`; `assets/icon.png` (opaque) and `assets/icon-dark.png` (transparent) are the iOS light and dark icons.
+
 ## Next steps worth considering
 
 - Export/backup (CSV via expo-sharing, or a JSON backup file).
