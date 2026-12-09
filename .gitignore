@@ -17,6 +17,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# Google Play service account key, if ever kept locally (EAS can store it instead)
+google-service-account*.json
 
 # Metro
 .metro-health-check*

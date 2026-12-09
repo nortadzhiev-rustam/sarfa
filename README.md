@@ -87,6 +87,20 @@ The first build asks you to sign in with your Apple ID (and creates the App Stor
 - **Icon**: source `assets/icon.svg`; `assets/icon.png` (opaque) and `assets/icon-dark.png` (transparent) are the iOS light and dark icons.
 - **Header and search-results artwork** (iOS 27 product page): `store/creative/{ru,en-US}/header.png` (3840×1646) and `search-results.png` (3840×2560), opaque PNG. Text and key art stay inside Apple's art safe area. Source `store/creative/creative.html`; regenerate with `store/creative/render.sh` (needs Google Chrome). `eas metadata` doesn't upload these, so add them in App Store Connect → the version's Product Page Information → Header and Search Results.
 
+## Releasing to Google Play
+
+Package `tj.sarfa.app`. Production builds are Android App Bundles; EAS keeps the upload keystore and raises `versionCode` on every build.
+
+```bash
+npx eas-cli@latest build -p android --profile production   # AAB in the cloud
+npx eas-cli@latest submit -p android --latest                # after the first manual upload (see below)
+```
+
+- **First release is manual**: create the app in Play Console (default language Russian, free app), then upload the first `.aab` from the EAS build page yourself. Google only accepts API uploads for an app that already has one.
+- **After that**, `eas submit` uploads to the **internal** track as a **draft** (`eas.json`); promote it in Play Console. It needs a Google service account key with Play Console access: add it with `npx eas-cli@latest credentials -p android` (stored on EAS, not in the repo).
+- **Listing**: `store/google-play/{ru-RU,en-US}/` in fastlane's layout: `title.txt`, `short_description.txt`, `full_description.txt`, and `images/` with `icon.png` (512×512), `featureGraphic.png` (1024×500, rendered by `store/creative/render.sh`) and `phoneScreenshots/` (1280×2560, 2:1, no alpha, from the Android emulator).
+- **Fill in Play Console yourself**: Data safety → no data collected or shared; Content rating questionnaire (no objectionable content); Target audience 18+ or 13+ (not designed for children); Ads → no; App access → all features available without an account; privacy policy URL: `https://github.com/nortadzhiev-rustam/sarfa/blob/master/PRIVACY.md`.
+
 ## Next steps worth considering
 
 - Export/backup (CSV via expo-sharing, or a JSON backup file).
