@@ -1,0 +1,24 @@
+Sarfa is a simple tracker for expenses, income and savings. Everything stays on your phone: no sign-up, no internet, no ads.
+
+YOUR MONTH AT A GLANCE
+• Balance: income minus expenses and savings.
+• A chart of spending by category, with each category's share.
+• A savings goal and how far you have to go.
+
+QUICK ENTRY
+• Type an amount and a description; the category is picked by keywords.
+• Type "150 taxi" and Sarfa fills in both the amount and the description.
+• Pick a category by hand once, and Sarfa remembers it.
+
+PASTE A NOTE
+• Copy a spending list from any notes app or chat ("150 - phone bill", "88 - groceries") and add every line at once.
+• Lines saying "Income", "Savings" or "Expenses" switch the type of the lines below them.
+
+MADE FOR YOU
+• Languages: Russian, Tajik, Uzbek, English.
+• Currencies: somoni, ruble, dollar, euro, sum.
+• Your own categories, colors and keywords.
+• Light and dark mode.
+
+PRIVACY
+Sarfa collects nothing and sends nothing anywhere. Your records live in a database on your device and are deleted with the app.
