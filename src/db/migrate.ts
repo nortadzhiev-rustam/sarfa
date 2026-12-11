@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { mergeKeywords } from '@/lib/parse';
 import { SEED_CATEGORIES, SEED_KEYWORDS_V2 } from './seed';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 /** Runs from SQLiteProvider's onInit before any screen reads the database. */
 export async function migrate(db: SQLiteDatabase) {
@@ -67,7 +67,25 @@ export async function migrate(db: SQLiteDatabase) {
     version = 2;
   }
 
-  // Future migrations go here: if (version === 2) { ...; version = 3; }
+  if (version === 2) {
+    // Pro: a monthly limit per expense category (0 = none) and records repeated every month.
+    await db.execAsync(`
+      ALTER TABLE categories ADD COLUMN budget REAL NOT NULL DEFAULT 0;
+      CREATE TABLE IF NOT EXISTS recurring (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('expense','income','saving')),
+        amount REAL NOT NULL,
+        label TEXT NOT NULL,
+        category_id TEXT,
+        day INTEGER NOT NULL CHECK (day BETWEEN 1 AND 31),
+        last_month TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    version = 3;
+  }
+
+  // Future migrations go here: if (version === 3) { ...; version = 4; }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }
