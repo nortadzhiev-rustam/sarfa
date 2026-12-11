@@ -9,7 +9,7 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with Expo Go. Everything the app uses (expo-sqlite, react-native-svg, expo-clipboard, expo-haptics, @expo/ui, expo-glass-effect, expo-splash-screen, expo-localization) is bundled in Expo Go, so no development build is needed yet. Expo Go shows its own loading screen, though: to see the app's splash, use a development or release build.
+Scan the QR code with Expo Go. Everything runs there except buying Pro: `expo-iap` isn't in Expo Go, so the Pro screen says purchases need the store version (and Face ID falls back to the passcode). To buy in the store sandbox, run a development build with `npm run ios` / `npm run android`. In any development build, a "Pro in the development build" switch at the bottom of the Pro screen turns the Pro features on without a purchase; release builds don't have it. Expo Go shows its own loading screen, though: to see the app's splash, use a development or release build.
 
 ## iOS 26 Liquid Glass
 
@@ -23,7 +23,7 @@ The splash is the brand donut on deep green (`#00463c`, `#00352d` in dark mode).
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # parser, categoriser, summary, plural and money-format tests (node --test)
+npm test            # parser, categoriser, summary, plural, money-format, budget, repeating-record, CSV and backup tests (node --test)
 ```
 
 ## What it does
@@ -34,6 +34,23 @@ npm test            # parser, categoriser, summary, plural and money-format test
 - **+ (add)**: amount, description, auto-picked category (tap another to override; the choice is remembered for that description), date. Typing "150 такси" into the description fills both fields.
 - **Вставить заметку**: paste a Notes list like `150 смн - телефон фактура`. Heading lines "Доходы", "Накопления" and "Расходы" (or the same words in Tajik, Uzbek or English) switch the type of the lines below them. "смн" is always understood, and so are the selected currency's sign and code (`$12.5 - coffee`, `150 ₽ такси`).
 - **Настройки** (gear on Обзор): app language (Русский, Тоҷикӣ, Oʻzbekcha, English) and currency (TJS, RUB, USD, EUR, UZS). Both apply at once and are kept in `settings`. Changing the currency relabels amounts; nothing is converted. Until a language is picked, the app follows the device language, falling back to Russian.
+
+## Сарфа Pro
+
+Everything above stays free. Pro is a one-time in-app purchase (product id `sarfa_pro`, no subscription) that adds:
+
+- **Budgets**: a monthly limit per expense category (Категории). Обзор gets a "Бюджеты" card with spent of limit, what's left, and a red bar when over.
+- **Repeating records**: "Повторять каждый месяц" on a new record. The record is added again on the same day every month (the last day in shorter months), including months the app wasn't opened. Listed and stopped in Настройки → Повторяющиеся записи.
+- **Export and backup** (Настройки → Данные): all records as CSV (semicolons and decimal comma for ru/tg/uz Excel, commas for English, UTF-8 with BOM), and a JSON backup of everything. "Восстановить из копии" is free, so a backup can always come back; it replaces all data after a confirmation. Pro and the lock aren't in backups: Pro comes back with "Restore purchase".
+- **App lock** (Настройки → Защита): Face ID, Touch ID, a fingerprint or the passcode when the app opens and when it returns after 30 seconds away. Turning it on asks once, so nobody locks themselves out.
+
+How it works: `src/store/usePro.ts` talks to the App Store and Google Play through `expo-iap`. It connects at launch, finishes purchases left open (Google refunds unacknowledged ones after three days), picks up Pro bought on another phone, and handles pending payments. Pro is then remembered in `settings` (`pro = 1`), so it works offline. Nothing goes to a server of ours, so a refund doesn't turn Pro off. Expect a few people to keep Pro after refunding: the price of having no server.
+
+### Selling it
+
+- **App Store Connect**: sign the Paid Apps agreement and add banking and tax (Business → Agreements). Create an in-app purchase: type **Non-Consumable**, product id `sarfa_pro`, a price, display names and descriptions in Russian and English, and a review screenshot of the Pro screen. Attach it to the next app version when you submit. Use per-country prices for Tajikistan, Uzbekistan and Russia. Join the App Store Small Business Program for a 15% commission.
+- **Play Console**: set up a payments profile (merchant account), then Monetize → Products → In-app products → create `sarfa_pro` (one-time), with a price and translations. Play only shows it once a build with the billing library is on a testing track. Add license testers (Settings → License testing) to buy without being charged.
+- **Review note**: add "Сарфа Pro is a one-time purchase on the Pro screen (Settings → Сарфа Pro). It unlocks budgets, repeating records, CSV export and backup, and Face ID lock. Restore purchase is on the same screen."
 
 ## Languages and currencies
 
@@ -48,21 +65,27 @@ npm test            # parser, categoriser, summary, plural and money-format test
 ```
 src/
   app/                 Expo Router screens
-    _layout.tsx        SQLiteProvider + store bootstrap + stack (modals: add, import, goal, settings)
+    _layout.tsx        SQLiteProvider + store bootstrap + lock + stack (modals: add, import, goal, settings, pro, recurring)
     (tabs)/            index (Обзор), records, categories
-    add.tsx import.tsx goal.tsx settings.tsx
+    add.tsx import.tsx goal.tsx settings.tsx pro.tsx recurring.tsx
   db/                  migrate.ts (PRAGMA user_version migrations), repo.ts (queries), seed.ts
-  store/useData.ts     Zustand store: current month, records, categories, overrides, goal, language, currency
+  store/useData.ts     Zustand store: current month, records, categories, overrides, goal, language, currency,
+                       Pro, lock, repeating records
+  store/usePro.ts      The Pro purchase through expo-iap: price, buy, restore, finishing transactions
+  services/            data.ts (CSV export, backup, restore: file system, share sheet, document picker),
+                       lock.ts (Face ID / fingerprint / passcode)
+  hooks/               useProSettings (the Pro and data rows both settings forms share)
   i18n.ts              useI18n(): strings and formatters for the current language and currency
-  lib/                 parse.ts (note parser + categoriser), summary.ts, format.ts (no Intl dependency),
+  lib/                 parse.ts (note parser + categoriser), summary.ts (+ budgets), format.ts (no Intl dependency),
+                       recurring.ts (due dates), backup.ts (CSV, backup file format and checks),
                        lang.ts (languages, plural rules), currency.ts, i18n.ts, strings/ (ru, tg, uz, en)
-  components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card),
+  components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card, ProBadge),
                        Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet),
                        Segmented (.ios: native glass picker; DrawnSegmented elsewhere),
-                       SettingsForm (.ios: native SwiftUI form)
+                       SettingsForm (.ios: native SwiftUI form), LockGate (the lock screen)
 ```
 
-Data lives in `sarfa.db` on the device. Tables: `records`, `categories`, `overrides` (remembered manual category choices), `settings` (savings goal, language, currency).
+Data lives in `sarfa.db` on the device. Tables: `records`, `categories` (with `budget`, 0 = none), `overrides` (remembered manual category choices), `recurring` (repeating records: day of month and the last month filled), `settings` (savings goal, language, currency, `pro`, `lock`).
 
 ## Categorising rules
 
@@ -83,7 +106,7 @@ The first build asks you to sign in with your Apple ID (and creates the App Stor
 
 - **Listing**: `store.config.json` (Russian and English): name, subtitle, description, keywords, categories, age rating, privacy and support URLs. Screenshots are in `store/screenshots/{ru,en-US}` (6.9″, 1320×2868, no alpha). Check it with `npx eas-cli@latest metadata:lint`.
 - **Privacy**: `PRIVACY.md` (linked as the privacy policy URL). In App Store Connect → App Privacy, choose "Data Not Collected".
-- **Fill in App Store Connect yourself**: App Review contact (name, email, phone) and pricing/availability. Review note to paste: "Сарфа works fully offline: no account, no sign-in, no network. Tap + to add a record, or «Вставить заметку» / “Paste a note” on the overview to paste a list such as “150 - taxi”. The gear on the overview opens Settings (language and currency)."
+- **Fill in App Store Connect yourself**: App Review contact (name, email, phone) and pricing/availability. Review note to paste: "Сарфа works fully offline: no account, no sign-in, no network except the App Store for the Pro purchase. Tap + to add a record, or «Вставить заметку» / “Paste a note” on the overview to paste a list such as “150 - taxi”. The gear on the overview opens Settings (Сарфа Pro, app lock, export and backup, language and currency)." Add the Pro note from "Selling it" above.
 - **Icon**: source `assets/icon.svg`; `assets/icon.png` (opaque) and `assets/icon-dark.png` (transparent) are the iOS light and dark icons.
 - **Header and search-results artwork** (iOS 27 product page): `store/creative/{ru,en-US}/header.png` (3840×1646) and `search-results.png` (3840×2560), opaque PNG. Text and key art stay inside Apple's art safe area. Source `store/creative/creative.html`; regenerate with `store/creative/render.sh` (needs Google Chrome). `eas metadata` doesn't upload these, so add them in App Store Connect → the version's Product Page Information → Header and Search Results.
 
@@ -103,6 +126,5 @@ npx eas-cli@latest submit -p android --latest                # after the first m
 
 ## Next steps worth considering
 
-- Export/backup (CSV via expo-sharing, or a JSON backup file).
 - Sync to a backend once you want the data on more than one device.
 - App icon in the brand green (#00463c), using the splash donut; `assets/icon.png` is still the Expo template icon.

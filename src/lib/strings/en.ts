@@ -5,6 +5,13 @@ const kinds = { expense: 'Expenses', income: 'Income', saving: 'Savings' };
 
 const recordCount = (n: number) => `${n} ${plural('en', n, { one: 'record', other: 'records' })}`;
 
+/** 1st, 2nd, 3rd, 4th… 11th, 12th, 13th… 21st, 22nd, 23rd… 31st */
+const ordinal = (n: number) => {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' }) as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix}`;
+};
+
 export const en: Strings = {
   common: {
     cancel: 'Cancel',
@@ -116,6 +123,8 @@ export const en: Strings = {
   month: { previous: 'Previous month', next: 'Next month' },
   fab: 'Add record',
   settings: {
+    proOn: 'On',
+    proMore: 'Learn more',
     language: 'Language',
     currency: 'Currency',
     currencyNote: 'Amounts aren’t converted: only the currency sign changes.',
@@ -126,6 +135,97 @@ export const en: Strings = {
       EUR: 'Euro',
       UZS: 'Uzbek som',
     },
+  },
+  pro: {
+    title: 'Sarfa Pro',
+    tagline: 'Pay once, keep it for good. No subscription.',
+    thanks: 'Pro is on. Thank you for supporting Sarfa!',
+    features: {
+      budgets: {
+        title: 'Category budgets',
+        text: 'A monthly limit for an expense category. Overview shows what’s left, and the bar turns red when you go over.',
+      },
+      recurring: {
+        title: 'Repeating records',
+        text: 'Rent, salary and phone bills are added for you every month.',
+      },
+      backup: {
+        title: 'Export and backup',
+        text: 'All your records as CSV for Excel and Google Sheets. A backup moves your data to a new phone.',
+      },
+      lock: {
+        title: 'App lock',
+        text: 'Face ID, a fingerprint or your phone’s passcode when Sarfa opens.',
+      },
+    },
+    buy: (price) => `Buy for ${price}`,
+    buyNoPrice: 'Buy Pro',
+    loadingPrice: 'Getting the price from the store…',
+    noPrice: 'The store didn’t answer. Check your internet connection and open this screen again.',
+    unavailable: 'Pro can be bought in the App Store or Google Play version.',
+    pending: 'Your payment is still being confirmed. Pro turns on by itself once it goes through.',
+    restore: 'Restore purchase',
+    restored: 'Purchase restored',
+    restoredText: 'Pro is on again.',
+    notFound: 'No purchase found',
+    notFoundText: 'Make sure this phone is signed in to the App Store or Google Play account you bought Pro with.',
+    error: 'Something went wrong',
+    errorText: 'The store didn’t finish the purchase. Please try again a little later.',
+    restoreFailed: 'Couldn’t reach the store. Check your internet connection and try again.',
+    storeNote: 'Payment goes through the App Store or Google Play. Your records still stay only on your phone.',
+    badge: 'PRO',
+    devToggle: 'Pro in the development build',
+  },
+  budgets: {
+    title: 'Budgets',
+    label: (symbol) => `Monthly budget, ${symbol}`,
+    placeholder: 'No limit',
+    spent: (spent, budget) => `${spent} of ${budget}`,
+    left: (amount) => `${amount} left`,
+    over: (amount) => `${amount} over`,
+  },
+  recurring: {
+    title: 'Repeating records',
+    toggle: 'Repeat every month',
+    toggleNote: (day) => `Sarfa will add it on the ${ordinal(day)} of every month.`,
+    help: 'Sarfa adds these records by itself every month. Tap one to stop repeating it.',
+    every: (day) => `on the ${ordinal(day)}`,
+    empty: 'No repeating records',
+    emptyText: 'Turn on “Repeat every month” when you add rent, a salary or a phone bill.',
+    shortMonths: 'When a month has no such day, the record goes on its last day.',
+    stopTitle: 'Stop repeating?',
+    stopText: 'Records already added stay.',
+    stop: 'Stop repeating',
+  },
+  lock: {
+    section: 'Security',
+    toggle: 'Lock Sarfa',
+    note: 'Sarfa asks for Face ID, a fingerprint or your phone’s passcode when it opens.',
+    locked: 'Sarfa is locked',
+    unlock: 'Unlock',
+    prompt: 'Unlock Sarfa',
+    confirm: 'Confirm to turn on the lock',
+    noPasscode: 'This phone has no passcode',
+    noPasscodeText: 'Set a passcode in your phone’s settings, and then you can lock Sarfa.',
+  },
+  data: {
+    section: 'Data',
+    exportCsv: 'Export to CSV',
+    backup: 'Save a backup',
+    restore: 'Restore from a backup',
+    note: 'The CSV opens in Excel and Google Sheets. Save the backup to Files or Google Drive, or send it to yourself in Telegram.',
+    csvHeader: ['Date', 'Type', 'Amount', 'Category', 'Description'],
+    restoreTitle: 'Restore from this backup?',
+    restoreText: (records, date) =>
+      `This backup is from ${date} and has ${records}. All records, categories and the goal on this phone will be replaced by it.`,
+    restoreButton: 'Replace',
+    restored: 'Data restored',
+    invalidFile: 'This isn’t a Sarfa backup',
+    invalidText: 'Choose a file saved with “Save a backup”.',
+    newerFile: 'This backup is from a newer Sarfa',
+    newerText: 'Update the app and try again.',
+    failed: 'Something went wrong',
+    failedText: 'Please try again.',
   },
   seedCategories: {
     e_rent: 'Rent',

@@ -8,12 +8,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { DateField } from '@/components/DateField';
-import { Button, Dot, HeaderButton, Segmented } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Button, Dot, HeaderButton, ProBadge, Segmented } from '@/components/ui';
 import { repo } from '@/db/repo';
 import { useI18n } from '@/i18n';
 import { parseAmount, today } from '@/lib/format';
@@ -34,6 +36,10 @@ export default function AddScreen() {
   const guess = useData((st) => st.guess);
   const saveRecord = useData((st) => st.saveRecord);
   const deleteRecord = useData((st) => st.deleteRecord);
+  const pro = useData((st) => st.pro);
+  const addRecurring = useData((st) => st.addRecurring);
+  /** Repeat this new record every month (Pro) */
+  const [repeat, setRepeat] = useState(false);
 
   const initialKind = KINDS.includes(params.kind as RecordKind) ? (params.kind as RecordKind) : 'expense';
   const [kind, setKind] = useState<RecordKind>(initialKind);
@@ -87,6 +93,7 @@ export default function AddScreen() {
     if (!valid) return;
     const item = { kind, amount, label: label.trim() || s.common.noDescription, categoryId, date };
     await saveRecord(editId, item, manualCat != null);
+    if (editId == null && pro && repeat) await addRecurring(item);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     router.back();
   }
@@ -211,6 +218,38 @@ export default function AddScreen() {
           )}
         </View>
 
+        {editId == null &&
+          (pro ? (
+            <View style={[styles.repeat, { borderColor: t.line, backgroundColor: t.card }]}>
+              <Icon name="repeat" size={20} color={t.muted} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.ink, fontSize: 16 }}>{s.recurring.toggle}</Text>
+                {repeat && (
+                  <Text style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>
+                    {s.recurring.toggleNote(Number(date.slice(8, 10)))}
+                  </Text>
+                )}
+              </View>
+              <Switch
+                value={repeat}
+                onValueChange={setRepeat}
+                trackColor={{ true: t.accent }}
+                accessibilityLabel={s.recurring.toggle}
+              />
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => router.push('/pro')}
+              style={({ pressed }) => [styles.repeat, { borderColor: t.line, backgroundColor: t.card, opacity: pressed ? 0.7 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`${s.recurring.toggle}, ${s.pro.title}`}
+            >
+              <Icon name="repeat" size={20} color={t.muted} />
+              <Text style={{ flex: 1, color: t.ink, fontSize: 16 }}>{s.recurring.toggle}</Text>
+              <ProBadge />
+            </Pressable>
+          ))}
+
         <Button label={editId == null ? s.common.save : s.add.saveChanges} icon="check" onPress={save} disabled={!valid} />
         {editId != null && <Button label={s.add.deleteRecord} icon="trash" kind="danger" onPress={remove} />}
       </ScrollView>
@@ -232,4 +271,5 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 12, minHeight: 40 },
+  repeat: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, minHeight: 54, paddingVertical: 8 },
 });

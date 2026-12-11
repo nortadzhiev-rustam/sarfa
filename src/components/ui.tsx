@@ -121,6 +121,17 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }, style]}>{children}</View>;
 }
 
+/** Small "PRO" pill on features that need Sarfa Pro. */
+export function ProBadge() {
+  const t = useTheme();
+  const { s } = useI18n();
+  return (
+    <View style={[styles.badge, { backgroundColor: t.dark ? t.tint : t.accent }]}>
+      <Text style={[styles.badgeText, { color: t.dark ? t.bg : t.onAccent }]}>{s.pro.badge}</Text>
+    </View>
+  );
+}
+
 export function Dot({ color, size = 12 }: { color: string; size?: number }) {
   return <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: color }} />;
 }
@@ -145,4 +156,6 @@ const styles = StyleSheet.create({
   monthBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   monthText: { fontSize: 17, fontWeight: '600', minWidth: 130, textAlign: 'center' },
   card: { borderRadius: 16, borderWidth: 1, padding: 16 },
+  badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 });
