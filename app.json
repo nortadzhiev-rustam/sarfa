@@ -66,7 +66,9 @@
         {
           "faceIDPermission": "Sarfa uses Face ID to unlock your records."
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-font"
     ],
     "locales": {
       "ru": {
