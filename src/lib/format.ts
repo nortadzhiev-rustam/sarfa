@@ -152,6 +152,17 @@ export function dayLabel(key: string, lang: Lang): string {
   return words.day(d.getDate(), words.monthsInDate[d.getMonth()], words.weekdays[d.getDay()]);
 }
 
+/** A date with its year, for things that may be old: "28 ноября 2026", "28-noyabr 2026", "November 28, 2026". */
+export function fullDate(key: string, lang: Lang): string {
+  const d = fromDateKey(key);
+  const day = d.getDate();
+  const month = DATES[lang].monthsInDate[d.getMonth()];
+  const year = d.getFullYear();
+  if (lang === 'en') return `${month} ${day}, ${year}`;
+  if (lang === 'uz') return `${day}-${month} ${year}`;
+  return `${day} ${month} ${year}`;
+}
+
 /**
  * Parses a typed amount in any app language: "1 586,50", "1,586.50", "1586.5", "12,5".
  * The last separator is the decimal point when one or two digits follow it; any other

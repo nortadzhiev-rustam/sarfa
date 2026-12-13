@@ -33,6 +33,30 @@ function byCategory(records: MoneyRecord[], categories: Category[], total: numbe
     .sort((a, b) => b.sum - a.sum);
 }
 
+export interface BudgetLine {
+  category: Category;
+  spent: number;
+  budget: number;
+  /** spent ÷ budget: 1 is the whole limit, above 1 is overspent */
+  ratio: number;
+  /** budget − spent; negative when overspent */
+  left: number;
+}
+
+/**
+ * Expense categories with a monthly limit and how much of it the month's spending used, the
+ * closest to their limit first. Spending is counted as in `summarize`, so the two agree.
+ */
+export function budgetLines(expenseByCategory: CategoryTotal[], categories: Category[]): BudgetLine[] {
+  return categories
+    .filter((c) => c.kind === 'expense' && c.budget > 0)
+    .map((c) => {
+      const spent = expenseByCategory.find((t) => t.category.id === c.id)?.sum ?? 0;
+      return { category: c, spent, budget: c.budget, ratio: spent / c.budget, left: c.budget - spent };
+    })
+    .sort((a, b) => b.ratio - a.ratio || a.category.sort - b.category.sort);
+}
+
 export function summarize(records: MoneyRecord[], categories: Category[]): Summary {
   const sum = (kind: MoneyRecord['kind']) =>
     records.filter((r) => r.kind === kind).reduce((s, r) => s + r.amount, 0);

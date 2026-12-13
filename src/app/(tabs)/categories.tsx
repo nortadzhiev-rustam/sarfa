@@ -1,10 +1,12 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
-import { Button, Segmented } from '@/components/ui';
+import { Button, ProBadge, Segmented } from '@/components/ui';
 import { PALETTE } from '@/db/seed';
 import { useI18n } from '@/i18n';
+import { parseAmount } from '@/lib/format';
 import type { Category, CategoryKind } from '@/lib/types';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
@@ -95,7 +97,7 @@ function CategoryRow({
   }
 
   // Fields sit on the page colour inside a tinted card, like a grouped form.
-  const input = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }];
+  const input: TextStyle[] = [styles.input, { color: t.ink, borderColor: t.line, backgroundColor: t.bg }];
 
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
@@ -152,6 +154,8 @@ function CategoryRow({
         </>
       )}
 
+      {c.kind === 'expense' && <BudgetField category={c} name={name} input={input} />}
+
       {colorOpen && (
         <View style={styles.palette}>
           {PALETTE.map((p) => (
@@ -174,8 +178,51 @@ function CategoryRow({
   );
 }
 
+/** Monthly limit for an expense category (Pro). Empty means no limit. */
+function BudgetField({ category: c, name, input }: { category: Category; name: string; input: TextStyle[] }) {
+  const t = useTheme();
+  const { s, symbol, amountInput } = useI18n();
+  const pro = useData((st) => st.pro);
+  const update = useData((st) => st.updateCategory);
+  const label = s.budgets.label(symbol);
+
+  if (!pro) {
+    return (
+      <Pressable
+        onPress={() => router.push('/pro')}
+        style={({ pressed }) => [styles.budgetLocked, { opacity: pressed ? 0.6 : 1 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${s.pro.title}`}
+      >
+        <Icon name="gauge" size={18} color={t.muted} />
+        <Text style={{ flex: 1, color: t.muted, fontSize: 14 }}>{label}</Text>
+        <ProBadge />
+      </Pressable>
+    );
+  }
+  return (
+    <>
+      <Text style={[styles.kwLabel, { color: t.muted }]}>{label}</Text>
+      <TextInput
+        defaultValue={c.budget > 0 ? amountInput(c.budget) : ''}
+        onChangeText={(text) => {
+          const budget = text.trim() ? parseAmount(text) : 0;
+          // Half-typed amounts ("1 2") keep the last valid limit until they parse.
+          if (Number.isFinite(budget) && budget >= 0) update(c.id, { budget });
+        }}
+        placeholder={s.budgets.placeholder}
+        placeholderTextColor={t.muted}
+        keyboardType="decimal-pad"
+        style={[...input, { fontSize: 15 }]}
+        accessibilityLabel={`${label}: ${name}`}
+      />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  budgetLocked: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, minHeight: 36 },
   card: { borderRadius: 16, borderWidth: 1, padding: 12 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatchBtn: {

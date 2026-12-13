@@ -29,6 +29,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "package": "tj.sarfa.app"
     },
     "web": {
@@ -54,8 +58,33 @@
         {
           "supportsRTL": false
         }
+      ],
+      "expo-iap",
+      "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Sarfa uses Face ID to unlock your records."
+        }
       ]
     ],
+    "locales": {
+      "ru": {
+        "ios": {
+          "NSFaceIDUsageDescription": "Сарфа использует Face ID, чтобы открывать ваши записи."
+        }
+      },
+      "tg": {
+        "ios": {
+          "NSFaceIDUsageDescription": "Сарфа Face ID-ро барои кушодани сабтҳои шумо истифода мебарад."
+        }
+      },
+      "uz": {
+        "ios": {
+          "NSFaceIDUsageDescription": "Sarfa yozuvlaringizni ochish uchun Face ID dan foydalanadi."
+        }
+      }
+    },
     "scheme": "sarfa",
     "extra": {
       "eas": {

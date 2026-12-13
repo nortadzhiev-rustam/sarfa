@@ -1,7 +1,7 @@
 import type { Category } from '@/lib/types';
 
 /** Starting categories, matching the web page the app grew out of. */
-export const SEED_CATEGORIES: Omit<Category, 'sort'>[] = [
+export const SEED_CATEGORIES: Omit<Category, 'sort' | 'budget'>[] = [
   { id: 'e_rent', kind: 'expense', name: 'Аренда', color: '#e8875a', keywords: 'аренд, квартплат, за квартиру, ичора', isOther: false },
   { id: 'e_mort', kind: 'expense', name: 'Ипотека', color: '#f2a8c9', keywords: 'ипотек', isOther: false },
   { id: 'e_inst', kind: 'expense', name: 'Рассрочка', color: '#ff6f59', keywords: 'рассроч, кредит, долг', isOther: false },

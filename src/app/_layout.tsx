@@ -4,11 +4,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
+import { LockGate } from '@/components/LockGate';
 import { HeaderButton } from '@/components/ui';
 import { migrate } from '@/db/migrate';
 import { useI18n } from '@/i18n';
 import { useData } from '@/store/useData';
+import { usePro } from '@/store/usePro';
 import { useTheme, type Theme } from '@/theme';
 
 // Keep the brand splash (app.json) up until the first data load, then fade into the green summary band.
@@ -27,7 +29,16 @@ function DataGate({ children }: { children: ReactNode }) {
   }, [db, init]);
 
   useEffect(() => {
-    if (ready) SplashScreen.hide();
+    if (!ready) return;
+    SplashScreen.hide();
+    // Finishes purchases left open (Google refunds unacknowledged ones) and picks up Pro
+    // bought on another phone.
+    usePro.getState().connect();
+    // A new day can bring repeating records due while the app waited in the background.
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') useData.getState().runRecurring().catch(() => {});
+    });
+    return () => sub.remove();
   }, [ready]);
 
   if (!ready) {
@@ -38,7 +49,12 @@ function DataGate({ children }: { children: ReactNode }) {
       </View>
     );
   }
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <LockGate />
+    </>
+  );
 }
 
 /** Navigation theme in the app's palette, so native tab and header chrome matches the screens. */
@@ -62,6 +78,11 @@ export default function RootLayout() {
     presentation: 'modal' as const,
     headerLeft: () => <HeaderButton label={s.common.cancel} onPress={() => router.back()} />,
   };
+  // Sheets with nothing to save close with "Готово".
+  const doneModal = {
+    presentation: 'modal' as const,
+    headerRight: () => <HeaderButton label={s.common.done} bold onPress={() => router.back()} />,
+  };
   return (
     <ThemeProvider value={navTheme}>
       <SQLiteProvider databaseName="sarfa.db" onInit={migrate}>
@@ -79,14 +100,9 @@ export default function RootLayout() {
             <Stack.Screen name="add" options={{ ...modal, title: s.titles.add }} />
             <Stack.Screen name="import" options={{ ...modal, title: s.titles.note }} />
             <Stack.Screen name="goal" options={{ ...modal, title: s.titles.goal }} />
-            <Stack.Screen
-              name="settings"
-              options={{
-                presentation: 'modal',
-                title: s.titles.settings,
-                headerRight: () => <HeaderButton label={s.common.done} bold onPress={() => router.back()} />,
-              }}
-            />
+            <Stack.Screen name="settings" options={{ ...doneModal, title: s.titles.settings }} />
+            <Stack.Screen name="pro" options={{ ...doneModal, title: '' }} />
+            <Stack.Screen name="recurring" options={{ ...doneModal, title: s.recurring.title }} />
           </Stack>
         </DataGate>
       </SQLiteProvider>

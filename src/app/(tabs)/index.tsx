@@ -8,7 +8,7 @@ import { Fab } from '@/components/Fab';
 import { Icon } from '@/components/Icon';
 import { Button, Card, Dot, MonthSwitcher } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { summarize } from '@/lib/summary';
+import { budgetLines, summarize, type BudgetLine } from '@/lib/summary';
 import { useData } from '@/store/useData';
 import { useTabBar } from '@/store/useTabBar';
 import { brand, useTheme } from '@/theme';
@@ -24,7 +24,12 @@ export default function SummaryScreen() {
   const categories = useData((s) => s.categories);
   const goal = useData((s) => s.goal);
   const savedAllTime = useData((s) => s.savedAllTime);
+  const pro = useData((st) => st.pro);
   const s = useMemo(() => summarize(records, categories), [records, categories]);
+  const budgets = useMemo(
+    () => (pro ? budgetLines(s.expenseByCategory, categories) : []),
+    [pro, s.expenseByCategory, categories],
+  );
 
   const hasIncome = s.income > 0;
   const negative = hasIncome && s.balance < 0;
@@ -154,6 +159,15 @@ export default function SummaryScreen() {
         <View style={[styles.body, { backgroundColor: t.bg }]}>
           <Button label={str.titles.note} icon="paste" kind="ghost" onPress={() => router.push('/import')} />
 
+          {budgets.length > 0 && (
+            <Card>
+              <Text style={[styles.h2, { color: t.ink }]}>{str.budgets.title}</Text>
+              {budgets.map((b, i) => (
+                <Budget key={b.category.id} line={b} first={i === 0} />
+              ))}
+            </Card>
+          )}
+
           <Card>
             <Text style={[styles.h2, { color: t.ink }]}>{str.kinds.income}</Text>
             {s.incomeByCategory.length === 0 ? (
@@ -211,6 +225,32 @@ export default function SummaryScreen() {
   );
 }
 
+/** One category's monthly limit: spent of budget, a bar that turns red when over, and what's left. */
+function Budget({ line: b, first }: { line: BudgetLine; first: boolean }) {
+  const t = useTheme();
+  const { s, fmt, money, categoryName } = useI18n();
+  const over = b.left < 0;
+  return (
+    <View style={[styles.budRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+      <View style={styles.budTop}>
+        <Dot color={b.category.color} />
+        <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
+          {categoryName(b.category)}
+        </Text>
+        <Text style={{ color: t.ink, fontSize: 15, fontVariant: ['tabular-nums'] }}>{s.budgets.spent(fmt(b.spent), money(b.budget))}</Text>
+      </View>
+      <View style={[styles.budBar, { backgroundColor: t.line }]}>
+        <View
+          style={{ width: `${Math.min(1, b.ratio) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: over ? t.danger : b.category.color }}
+        />
+      </View>
+      <Text style={{ color: over ? t.danger : t.muted, fontSize: 13, fontWeight: over ? '600' : '400' }}>
+        {over ? s.budgets.over(money(-b.left)) : s.budgets.left(money(b.left))}
+      </Text>
+    </View>
+  );
+}
+
 function Total({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <View style={{ flex: 1 }}>
@@ -260,4 +300,7 @@ const styles = StyleSheet.create({
   incRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   goalHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   goalBar: { height: 12, borderRadius: 6, overflow: 'hidden', marginTop: 14, marginBottom: 8 },
+  budRow: { paddingVertical: 10, gap: 6 },
+  budTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  budBar: { height: 6, borderRadius: 3, overflow: 'hidden', marginLeft: 22 },
 });

@@ -9,6 +9,8 @@ export interface Category {
   keywords: string;
   sort: number;
   isOther: boolean;
+  /** Monthly spending limit (Pro); 0 means none. Only expense categories use it. */
+  budget: number;
 }
 
 export interface MoneyRecord {
@@ -30,3 +32,17 @@ export interface Goal {
 
 /** Remembered manual category choices, keyed by `${kind}:${label in lower case}` */
 export type Overrides = Record<string, string>;
+
+/** A record added again every month (Pro), such as rent or a salary. */
+export interface RecurringRule {
+  id: number;
+  kind: RecordKind;
+  amount: number;
+  label: string;
+  categoryId: string | null;
+  /** Day of the month, 1–31; months with fewer days use their last day */
+  day: number;
+  /** Month of the latest record the rule added, YYYY-MM */
+  lastMonth: string;
+  createdAt: number;
+}
