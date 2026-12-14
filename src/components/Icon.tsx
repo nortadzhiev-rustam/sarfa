@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 export type IconName =
   | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'down' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar'
-  | 'settings' | 'star' | 'lock' | 'repeat' | 'share' | 'download' | 'gauge';
+  | 'settings' | 'star' | 'lock' | 'repeat' | 'share' | 'download' | 'gauge' | 'camera' | 'receipt';
 
 /** Small stroke icons drawn with react-native-svg, so the app needs no icon font. */
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
@@ -57,6 +57,13 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: number
       {name === 'share' && <Path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v8.5h14V12" {...p} />}
       {name === 'download' && <Path d="M12 3.5V15M7.5 10.5L12 15l4.5-4.5M5 12v8.5h14V12" {...p} />}
       {name === 'gauge' && <Path d="M4 17a8 8 0 1 1 16 0M12 17l4-5M3.5 17h17" {...p} />}
+      {name === 'camera' && (
+        <>
+          <Path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2.5h5.6L16.3 7h2.2A1.5 1.5 0 0 1 20 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" {...p} />
+          <Circle cx={12} cy={13.5} r={3.5} {...p} />
+        </>
+      )}
+      {name === 'receipt' && <Path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h3" {...p} />}
     </Svg>
   );
 }

@@ -131,20 +131,26 @@ export function guessCategory(
   overrides: Overrides = {},
 ): string {
   const ofKind = categories.filter((c) => c.kind === kind);
-  const other = ofKind.find((c) => c.isOther);
   const remembered = overrides[overrideKey(kind, label)];
   if (remembered && ofKind.some((c) => c.id === remembered)) return remembered;
+  return keywordMatch(label, kind, categories)?.id ?? ofKind.find((c) => c.isOther)?.id ?? '';
+}
 
+/**
+ * The category whose keyword the label holds, with that keyword's length: the longest keyword
+ * wins, and on a tie the later category. Null when no keyword matches.
+ */
+export function keywordMatch(
+  label: string,
+  kind: CategoryKind,
+  categories: Category[],
+): { id: string; length: number } | null {
   const l = fold(label);
-  let best = other?.id ?? '';
-  let bestLen = 0;
-  for (const c of ofKind) {
-    if (c.isOther) continue;
+  let best: { id: string; length: number } | null = null;
+  for (const c of categories) {
+    if (c.kind !== kind || c.isOther) continue;
     for (const k of splitKeywords(c.keywords).map(fold)) {
-      if (l.includes(k) && k.length >= bestLen) {
-        best = c.id;
-        bestLen = k.length;
-      }
+      if (l.includes(k) && k.length >= (best?.length ?? 0)) best = { id: c.id, length: k.length };
     }
   }
   return best;

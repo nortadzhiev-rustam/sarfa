@@ -157,6 +157,10 @@ export const en: Strings = {
         title: 'App lock',
         text: 'Face ID, a fingerprint or your phone’s passcode when Sarfa opens.',
       },
+      scan: {
+        title: 'Receipt scanning',
+        text: 'Photograph a receipt and Sarfa finds the total, shop and date and picks the category. The photo never leaves your phone.',
+      },
     },
     buy: (price) => `Buy for ${price}`,
     buyNoPrice: 'Buy Pro',
@@ -175,6 +179,31 @@ export const en: Strings = {
     storeNote: 'Payment goes through the App Store or Google Play. Your records still stay only on your phone.',
     badge: 'PRO',
     devToggle: 'Pro in the development build',
+  },
+  categorySheet: {
+    share: {
+      expense: (pct) => `${pct}% of the month’s expenses`,
+      income: (pct) => `${pct}% of the month’s income`,
+    },
+    empty: 'No records in this category this month.',
+    openHint: 'Shows the category’s records',
+  },
+  /** Receipt scanning (Pro) */
+  scan: {
+    button: 'Scan a receipt',
+    camera: 'Take a photo',
+    library: 'Choose a photo',
+    reading: 'Reading the receipt…',
+    check: 'The amount, shop and category come from the receipt. Check them before saving.',
+    noAmount: 'Couldn’t find the total on the receipt. Enter it yourself.',
+    another: 'Another photo',
+    photo: 'Receipt photo',
+    failed: 'Something went wrong',
+    failedText: 'The receipt couldn’t be read. Photograph all of it, straight on, in good light.',
+    noPhoto: 'The camera or photos aren’t available right now.',
+    noCamera: 'No access to the camera',
+    noCameraText: 'Allow Sarfa to use the camera in your phone’s settings.',
+    openSettings: 'Open Settings',
   },
   budgets: {
     title: 'Budgets',

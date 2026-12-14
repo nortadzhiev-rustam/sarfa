@@ -67,23 +67,37 @@
           "faceIDPermission": "Sarfa uses Face ID to unlock your records."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Sarfa uses the camera to read the receipts you photograph. The photo stays on your phone.",
+          "photosPermission": "Sarfa reads the receipt in the photo you choose. The photo stays on your phone.",
+          "microphonePermission": false
+        }
+      ],
       "expo-status-bar",
       "expo-font"
     ],
     "locales": {
       "ru": {
         "ios": {
-          "NSFaceIDUsageDescription": "Сарфа использует Face ID, чтобы открывать ваши записи."
+          "NSFaceIDUsageDescription": "Сарфа использует Face ID, чтобы открывать ваши записи.",
+          "NSCameraUsageDescription": "Сарфа использует камеру, чтобы прочитать чек, который вы фотографируете. Фото остаётся на телефоне.",
+          "NSPhotoLibraryUsageDescription": "Сарфа читает чек на фото, которое вы выбираете. Фото остаётся на телефоне."
         }
       },
       "tg": {
         "ios": {
-          "NSFaceIDUsageDescription": "Сарфа Face ID-ро барои кушодани сабтҳои шумо истифода мебарад."
+          "NSFaceIDUsageDescription": "Сарфа Face ID-ро барои кушодани сабтҳои шумо истифода мебарад.",
+          "NSCameraUsageDescription": "Сарфа камераро барои хондани чеке, ки шумо акс мегиред, истифода мебарад. Акс дар телефон мемонад.",
+          "NSPhotoLibraryUsageDescription": "Сарфа чекро аз акси интихобкардаи шумо мехонад. Акс дар телефон мемонад."
         }
       },
       "uz": {
         "ios": {
-          "NSFaceIDUsageDescription": "Sarfa yozuvlaringizni ochish uchun Face ID dan foydalanadi."
+          "NSFaceIDUsageDescription": "Sarfa yozuvlaringizni ochish uchun Face ID dan foydalanadi.",
+          "NSCameraUsageDescription": "Sarfa siz suratga olgan chekni oʻqish uchun kameradan foydalanadi. Surat telefoningizda qoladi.",
+          "NSPhotoLibraryUsageDescription": "Sarfa siz tanlagan suratdagi chekni oʻqiydi. Surat telefoningizda qoladi."
         }
       }
     },

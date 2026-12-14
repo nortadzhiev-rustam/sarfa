@@ -2,7 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,6 +24,7 @@ import { useI18n } from '@/i18n';
 import { parseAmount, today } from '@/lib/format';
 import { parseLine } from '@/lib/parse';
 import type { RecordKind } from '@/lib/types';
+import { discardPhoto, pickReceiptPhoto, readReceipt, SCAN_AVAILABLE } from '@/services/receipt';
 import { useData } from '@/store/useData';
 import { useTheme } from '@/theme';
 
@@ -29,7 +33,8 @@ const KINDS: RecordKind[] = ['expense', 'income', 'saving'];
 export default function AddScreen() {
   const t = useTheme();
   const { s, currency, money, amountInput, symbol, symbolBefore, categoryName } = useI18n();
-  const params = useLocalSearchParams<{ id?: string; kind?: string }>();
+  /** `receipt`: a receipt photo Обзор took, read here into the form */
+  const params = useLocalSearchParams<{ id?: string; kind?: string; receipt?: string }>();
   const editId = params.id ? Number(params.id) : null;
   const db = useData((st) => st.db);
   const categories = useData((st) => st.categories);
@@ -50,6 +55,70 @@ export default function AddScreen() {
   const [manualCat, setManualCat] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(editId == null);
   const labelRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  /** A receipt photo taken on Обзор, read as the form opens */
+  const [firstPhoto] = useState(editId == null && params.receipt ? params.receipt : null);
+  /** The receipt photo (Pro) being read or read; deleted when the form closes */
+  const [photo, setPhoto] = useState(firstPhoto);
+  const [reading, setReading] = useState(firstPhoto != null);
+  /** What the receipt gave: the description it filled in, its category, and whether it had a total */
+  const [scanned, setScanned] = useState<{ label: string; categoryId: string; amountFound: boolean } | null>(null);
+  const photoRef = useRef(firstPhoto);
+  /** The description as typed now, for a receipt that names no shop */
+  const labelNow = useRef(label);
+  useEffect(() => {
+    labelNow.current = label;
+  }, [label]);
+
+  useEffect(() => () => {
+    if (photoRef.current) discardPhoto(photoRef.current);
+  }, []);
+
+  /** Shows a new receipt photo and reads it. */
+  function readPhoto(uri: string) {
+    if (photoRef.current && photoRef.current !== uri) discardPhoto(photoRef.current);
+    photoRef.current = uri;
+    setPhoto(uri);
+    setScanned(null);
+    setReading(true);
+    fill(uri);
+  }
+
+  /** Reads the receipt in the photo and fills the form with it: an expense, to check and save. */
+  async function fill(uri: string) {
+    try {
+      const r = await readReceipt(uri);
+      if (photoRef.current !== uri) return;
+      const nextLabel = r.label || labelNow.current;
+      setKind('expense');
+      setManualCat(null);
+      if (r.amount != null) setAmountText(amountInput(r.amount));
+      setLabel(nextLabel);
+      if (r.date) setDate(r.date);
+      setScanned({ label: nextLabel, categoryId: r.categoryId, amountFound: r.amount != null });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch {
+      // Shown under the photo: the receipt couldn't be read.
+    } finally {
+      if (photoRef.current === uri) setReading(false);
+    }
+  }
+
+  async function scan() {
+    if (!pro) {
+      router.push('/pro');
+      return;
+    }
+    Keyboard.dismiss();
+    const uri = await pickReceiptPhoto();
+    if (uri) readPhoto(uri);
+  }
+
+  useEffect(() => {
+    if (firstPhoto) fill(firstPhoto);
+    // Once: the photo comes with the screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Load the record when editing.
   useEffect(() => {
@@ -73,7 +142,13 @@ export default function AddScreen() {
   const amount = parseAmount(amountText);
   const catKind = kind === 'saving' ? null : kind;
   const kindCats = useMemo(() => categories.filter((c) => c.kind === catKind), [categories, catKind]);
-  const autoCat = catKind && label.trim() ? guess(label, catKind) : (kindCats.find((c) => c.isOther)?.id ?? null);
+  // The receipt's category holds while the description is the one it filled in.
+  const scannedCat =
+    scanned && catKind === 'expense' && label === scanned.label && kindCats.some((c) => c.id === scanned.categoryId)
+      ? scanned.categoryId
+      : null;
+  const autoCat =
+    scannedCat ?? (catKind && label.trim() ? guess(label, catKind) : (kindCats.find((c) => c.isOther)?.id ?? null));
   const categoryId = catKind ? (manualCat && kindCats.some((c) => c.id === manualCat) ? manualCat : autoCat) : null;
   const valid = Number.isFinite(amount) && amount > 0;
 
@@ -92,7 +167,8 @@ export default function AddScreen() {
   async function save() {
     if (!valid) return;
     const item = { kind, amount, label: label.trim() || s.common.noDescription, categoryId, date };
-    await saveRecord(editId, item, manualCat != null);
+    // A category read from a receipt is remembered for the shop, like one picked by hand.
+    await saveRecord(editId, item, manualCat != null || (scannedCat != null && label.trim() !== ''));
     if (editId == null && pro && repeat) await addRecurring(item);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     router.back();
@@ -137,6 +213,44 @@ export default function AddScreen() {
           colors={{ expense: t.expense, income: t.income, saving: t.saving }}
         />
 
+        {editId == null &&
+          SCAN_AVAILABLE &&
+          (photo ? (
+            <View style={[styles.repeat, { borderColor: t.line, backgroundColor: t.card }]}>
+              <Image source={{ uri: photo }} style={[styles.thumb, { backgroundColor: t.line }]} accessibilityLabel={s.scan.photo} />
+              <View style={{ flex: 1, gap: 6 }}>
+                {reading ? (
+                  <View style={styles.reading}>
+                    <ActivityIndicator color={t.accent} />
+                    <Text style={{ color: t.ink, fontSize: 15 }}>{s.scan.reading}</Text>
+                  </View>
+                ) : (
+                  <Text style={{ color: scanned?.amountFound ? t.muted : t.danger, fontSize: 14, lineHeight: 19 }}>
+                    {!scanned ? s.scan.failedText : scanned.amountFound ? s.scan.check : s.scan.noAmount}
+                  </Text>
+                )}
+                {!reading && (
+                  <Pressable onPress={scan} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                    <Text style={{ color: t.accent, fontWeight: '600' }}>{s.scan.another}</Text>
+                  </Pressable>
+                )}
+              </View>
+            </View>
+          ) : (
+            kind === 'expense' && (
+              <Pressable
+                onPress={scan}
+                style={({ pressed }) => [styles.repeat, { borderColor: t.line, backgroundColor: t.card, opacity: pressed ? 0.7 : 1 }]}
+                accessibilityRole="button"
+                accessibilityLabel={pro ? s.scan.button : `${s.scan.button}, ${s.pro.title}`}
+              >
+                <Icon name="camera" size={20} color={t.muted} />
+                <Text style={{ flex: 1, color: t.ink, fontSize: 16 }}>{s.scan.button}</Text>
+                {!pro && <ProBadge />}
+              </Pressable>
+            )
+          ))}
+
         {/* Neutral line until there is an amount: a red line on an empty field reads as an error. */}
         <View style={[styles.amountBox, symbolBefore && styles.amountBoxPrefixed, { borderColor: valid ? accent : t.line }]}>
           {symbolBefore && <Text style={[styles.cur, styles.curBefore, { color: t.muted }]}>{symbol}</Text>}
@@ -146,7 +260,8 @@ export default function AddScreen() {
             placeholder="0"
             placeholderTextColor={t.muted}
             keyboardType="decimal-pad"
-            autoFocus={editId == null}
+            // Not over a receipt being read: the filled form should show, not the number pad.
+            autoFocus={editId == null && !firstPhoto}
             returnKeyType="next"
             onSubmitEditing={() => labelRef.current?.focus()}
             style={[styles.amount, { color: t.ink }]}
@@ -272,4 +387,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 12, minHeight: 40 },
   repeat: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, minHeight: 54, paddingVertical: 8 },
+  thumb: { width: 44, height: 60, borderRadius: 6 },
+  reading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

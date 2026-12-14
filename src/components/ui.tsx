@@ -15,6 +15,7 @@ export function Button({
   icon,
   kind = 'primary',
   disabled,
+  badge,
   style,
 }: {
   label: string;
@@ -22,6 +23,8 @@ export function Button({
   icon?: IconName;
   kind?: 'primary' | 'ghost' | 'danger';
   disabled?: boolean;
+  /** Shows the "PRO" pill after the label, for a feature that needs Sarfa Pro */
+  badge?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
@@ -41,6 +44,7 @@ export function Button({
     >
       {icon && <Icon name={icon} size={20} color={fg} />}
       <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
+      {badge && <ProBadge />}
     </Pressable>
   );
 }

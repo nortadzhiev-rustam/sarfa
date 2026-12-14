@@ -57,6 +57,20 @@ export function budgetLines(expenseByCategory: CategoryTotal[], categories: Cate
     .sort((a, b) => b.ratio - a.ratio || a.category.sort - b.category.sort);
 }
 
+/**
+ * One category's records, newest first, counted as `summarize` counts them: a record whose
+ * category is gone belongs to its kind's "Прочее". Empty for an unknown category.
+ */
+export function recordsOfCategory(records: MoneyRecord[], categories: Category[], categoryId: string): MoneyRecord[] {
+  const category = categories.find((c) => c.id === categoryId);
+  if (!category) return [];
+  const ofKind = categories.filter((c) => c.kind === category.kind);
+  const other = ofKind.find((c) => c.isOther);
+  return records
+    .filter((r) => r.kind === category.kind && (ofKind.find((c) => c.id === r.categoryId) ?? other)?.id === categoryId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+
 export function summarize(records: MoneyRecord[], categories: Category[]): Summary {
   const sum = (kind: MoneyRecord['kind']) =>
     records.filter((r) => r.kind === kind).reduce((s, r) => s + r.amount, 0);

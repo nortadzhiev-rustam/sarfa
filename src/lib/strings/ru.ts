@@ -161,6 +161,10 @@ export const ru = {
         title: 'Блокировка',
         text: 'Face ID, отпечаток или код телефона при открытии Сарфы.',
       },
+      scan: {
+        title: 'Сканирование чеков',
+        text: 'Сфотографируйте чек: Сарфа сама найдёт сумму, магазин и дату и подберёт категорию. Фото не покидает телефон.',
+      },
     },
     /** `price` comes from the store, already with its currency */
     buy: (price: string) => `Купить за ${price}`,
@@ -180,6 +184,34 @@ export const ru = {
     storeNote: 'Оплата проходит через App Store или Google Play. Записи по-прежнему хранятся только на телефоне.',
     badge: 'PRO',
     devToggle: 'Pro в сборке для разработки',
+  },
+  /** The sheet a category on Обзор opens. `pct` is a whole number or "<1" */
+  categorySheet: {
+    share: {
+      expense: (pct: string) => `${pct}% расходов за месяц`,
+      income: (pct: string) => `${pct}% доходов за месяц`,
+    },
+    empty: 'В этом месяце в категории нет записей.',
+    openHint: 'Показывает записи категории',
+  },
+  /** Receipt scanning (Pro) */
+  scan: {
+    /** On Обзор and the add form; also the title of the camera-or-photo choice on Android */
+    button: 'Сканировать чек',
+    camera: 'Сфотографировать чек',
+    library: 'Выбрать фото',
+    reading: 'Читаю чек…',
+    /** Under the receipt photo once it was read */
+    check: 'Сумма, магазин и категория взяты из чека. Проверьте их перед сохранением.',
+    noAmount: 'Сумму на чеке найти не удалось. Введите её сами.',
+    another: 'Другое фото',
+    photo: 'Фото чека',
+    failed: 'Не получилось',
+    failedText: 'Чек не прочитался. Сфотографируйте его целиком, ровно и при хорошем свете.',
+    noPhoto: 'Камера или фото сейчас недоступны.',
+    noCamera: 'Нет доступа к камере',
+    noCameraText: 'Разрешите Сарфе пользоваться камерой в настройках телефона.',
+    openSettings: 'Открыть настройки',
   },
   budgets: {
     title: 'Бюджеты',

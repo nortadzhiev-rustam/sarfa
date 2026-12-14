@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -16,6 +17,8 @@ import { useTheme, type Theme } from '@/theme';
 // Keep the brand splash (app.json) up until the first data load, then fade into the green summary band.
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 250, fade: true });
+
+const liquidGlass = isLiquidGlassAvailable();
 
 /** Hands the opened database to the store and waits for the first load. */
 function DataGate({ children }: { children: ReactNode }) {
@@ -103,6 +106,18 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ ...doneModal, title: s.titles.settings }} />
             <Stack.Screen name="pro" options={{ ...doneModal, title: '' }} />
             <Stack.Screen name="recurring" options={{ ...doneModal, title: s.recurring.title }} />
+            {/* A category's month, from Обзор: a sheet that pulls up to full height. A clear
+                background lets iOS 26 show the sheet's Liquid Glass. */}
+            <Stack.Screen
+              name="category"
+              options={{
+                presentation: 'formSheet',
+                headerShown: false,
+                sheetGrabberVisible: true,
+                sheetAllowedDetents: [0.6, 1],
+                contentStyle: { backgroundColor: liquidGlass ? 'transparent' : t.bg },
+              }}
+            />
           </Stack>
         </DataGate>
       </SQLiteProvider>

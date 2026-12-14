@@ -7,8 +7,9 @@ import { useData } from '@/store/useData';
 import { STORE_AVAILABLE, usePro } from '@/store/usePro';
 import { brand, useTheme } from '@/theme';
 
-const FEATURES: { key: 'budgets' | 'backup' | 'recurring' | 'lock'; icon: IconName }[] = [
+const FEATURES: { key: 'budgets' | 'scan' | 'backup' | 'recurring' | 'lock'; icon: IconName }[] = [
   { key: 'budgets', icon: 'gauge' },
+  { key: 'scan', icon: 'receipt' },
   { key: 'recurring', icon: 'repeat' },
   { key: 'backup', icon: 'share' },
   { key: 'lock', icon: 'lock' },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SEED_CATEGORIES, SEED_KEYWORDS_V2 } from '../db/seed.ts';
+import { SEED_CATEGORIES, SEED_KEYWORDS_V2, SEED_KEYWORDS_V4 } from '../db/seed.ts';
 import { guessCategory, mergeKeywords, parseLine, parseNote, splitKeywords } from './parse.ts';
 import { summarize } from './summary.ts';
 import { fmt, parseAmount, addMonths } from './format.ts';
@@ -147,16 +147,22 @@ test('mergeKeywords appends only what is missing, ignoring case and apostrophe s
   assert.equal(mergeKeywords(unchanged, 'TAXI'), unchanged);
 });
 
-/** The built-in categories as a database has them after migration 2. */
+/** The built-in categories as a database has them after migrations 2 and 4. */
 const BUILT_IN: Category[] = SEED_CATEGORIES.map((c, i) => ({
   ...c,
   sort: c.isOther ? 10000 : i,
-  keywords: mergeKeywords(c.keywords, SEED_KEYWORDS_V2[c.id] ?? ''),
+  budget: 0,
+  keywords: mergeKeywords(mergeKeywords(c.keywords, SEED_KEYWORDS_V2[c.id] ?? ''), SEED_KEYWORDS_V4[c.id] ?? ''),
 }));
 
 test('English and Uzbek keywords cover exactly the built-in categories other than "Прочее"', () => {
   const ids = SEED_CATEGORIES.filter((c) => !c.isOther).map((c) => c.id).sort();
   assert.deepEqual(Object.keys(SEED_KEYWORDS_V2).sort(), ids);
+});
+
+test('receipt keywords only extend built-in expense categories', () => {
+  const ids = new Set(SEED_CATEGORIES.filter((c) => c.kind === 'expense' && !c.isOther).map((c) => c.id));
+  for (const id of Object.keys(SEED_KEYWORDS_V4)) assert.ok(ids.has(id), id);
 });
 
 test('every built-in keyword, typed as a description, lands in its own category', () => {
