@@ -1,8 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { BUILT_IN_ICONS, DEFAULT_ICON } from '@/lib/icons';
 import { mergeKeywords } from '@/lib/parse';
 import { SEED_CATEGORIES, SEED_KEYWORDS_V2, SEED_KEYWORDS_V4 } from './seed';
 
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 
 /** Runs from SQLiteProvider's onInit before any screen reads the database. */
 export async function migrate(db: SQLiteDatabase) {
@@ -84,7 +85,23 @@ export async function migrate(db: SQLiteDatabase) {
     version = 4;
   }
 
-  // Future migrations go here: if (version === 4) { ...; version = 5; }
+  if (version === 4) {
+    // An icon per category. Built-in ones get their own, the user's start neutral; a deleted
+    // built-in is skipped. Skips adding a column that is already there: development builds of
+    // this feature added it as version 4, before the receipt keywords took that number.
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(categories)');
+    if (!columns.some((c) => c.name === 'icon')) {
+      await db.execAsync(`ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT '${DEFAULT_ICON}'`);
+    }
+    await db.withTransactionAsync(async () => {
+      for (const [id, icon] of Object.entries(BUILT_IN_ICONS)) {
+        await db.runAsync('UPDATE categories SET icon = ? WHERE id = ?', icon, id);
+      }
+    });
+    version = 5;
+  }
+
+  // Future migrations go here: if (version === 5) { ...; version = 6; }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }

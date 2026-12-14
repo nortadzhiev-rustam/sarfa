@@ -7,7 +7,7 @@ import { budgetLines, recordsOfCategory, summarize } from './summary.ts';
 import type { Category, MoneyRecord } from './types.ts';
 
 const cat = (id: string, kind: 'expense' | 'income', name: string, budget = 0, isOther = false): Category => ({
-  id, kind, name, color: '#000000', keywords: '', sort: 0, isOther, budget,
+  id, kind, name, color: '#000000', icon: 'gift', keywords: '', sort: 0, isOther, budget,
 });
 
 const rec = (id: number, kind: MoneyRecord['kind'], amount: number, label: string, categoryId: string | null, date: string): MoneyRecord => ({
@@ -120,6 +120,23 @@ test('a backup from an older version without budgets or repeating records still 
   const back = parseBackup(JSON.stringify(old));
   assert.deepEqual(back.recurring, []);
   assert.ok(back.categories.every((c) => c.budget === 0));
+});
+
+test('a backup keeps each category’s icon; older copies get the built-in or neutral one', () => {
+  const data = { ...DATA, categories: [...CATS, { ...cat('e_x', 'expense', 'Кофе'), icon: 'cup' as const }] };
+  const back = parseBackup(JSON.stringify(makeBackup(data)));
+  assert.equal(back.categories.find((c) => c.id === 'e_x')?.icon, 'cup');
+  assert.ok(back.categories.filter((c) => c.id !== 'e_x').every((c) => c.icon === 'gift'));
+
+  // Made before icons: no field. Or by a later version with icons this one doesn't draw.
+  const old = JSON.parse(JSON.stringify(makeBackup(data)));
+  for (const c of old.categories) delete c.icon;
+  old.categories[0].icon = 'unicorn';
+  old.categories[1].icon = 7;
+  const icons = Object.fromEntries(parseBackup(JSON.stringify(old)).categories.map((c) => [c.id, c.icon]));
+  assert.deepEqual(icons, {
+    e_groc: 'cart', e_trans: 'car', e_food: 'fork', e_other: 'dots', i_salary: 'briefcase', i_other: 'dots', e_x: 'tag',
+  });
 });
 
 test('files that are not a usable backup are refused with the reason', () => {

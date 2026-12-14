@@ -5,6 +5,7 @@ import { repo, type CategoryPatch, type NewRecord } from '@/db/repo';
 import { PALETTE } from '@/db/seed';
 import type { BackupData } from '@/lib/backup';
 import { DEFAULT_CURRENCY, isCurrency, type CurrencyCode } from '@/lib/currency';
+import { DEFAULT_ICON } from '@/lib/icons';
 import { monthOf, today } from '@/lib/format';
 import { isLang, langFromLocales, type Lang } from '@/lib/lang';
 import { guessCategory, overrideKey } from '@/lib/parse';
@@ -164,7 +165,7 @@ export const useData = create<DataState>((set, get) => ({
     const color = PALETTE.find((p) => !used.has(p)) ?? PALETTE[ofKind.length % PALETTE.length];
     const maxSort = Math.max(0, ...ofKind.filter((c) => !c.isOther).map((c) => c.sort));
     const id = `${kind[0]}_${Date.now().toString(36)}`;
-    await repo.insertCategory(db, { id, kind, name, color, keywords: '', sort: maxSort + 1, isOther: false, budget: 0 });
+    await repo.insertCategory(db, { id, kind, name, color, icon: DEFAULT_ICON, keywords: '', sort: maxSort + 1, isOther: false, budget: 0 });
     await get().reload();
     return id;
   },
