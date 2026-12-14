@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { inkOn } from '@/lib/color';
 
 /** Brand colours carried over from the web page: deep green field, lime-white, coral. */
 export const brand = {
@@ -55,6 +56,9 @@ export function useTheme(): Theme {
   const scheme = useColorScheme();
   return scheme === 'dark' ? { ...dark, dark: true } : { ...light, dark: false };
 }
+
+/** Ink for an icon drawn on a category's colour: deep green on the light palette colours, white on dark ones. */
+export const onColor = (bg: string) => inkOn(bg, brand.greenDark, '#ffffff');
 
 export const font = {
   title: { fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.5 },

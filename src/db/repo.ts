@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { BACKUP_SETTINGS, type BackupData } from '@/lib/backup';
+import { iconOrDefault } from '@/lib/icons';
 import { dueDates } from '@/lib/recurring';
 import type { Category, CategoryKind, Goal, MoneyRecord, Overrides, RecordKind, RecurringRule } from '@/lib/types';
 
@@ -8,6 +9,8 @@ interface CategoryRow {
   kind: CategoryKind;
   name: string;
   color: string;
+  /** Missing before database version 5 */
+  icon?: string | null;
   keywords: string;
   sort: number;
   is_other: number;
@@ -43,6 +46,7 @@ const toCategory = (r: CategoryRow): Category => ({
   kind: r.kind,
   name: r.name,
   color: r.color,
+  icon: iconOrDefault(r.icon, r.id),
   keywords: r.keywords,
   sort: r.sort,
   isOther: r.is_other === 1,
@@ -131,15 +135,15 @@ export const repo = {
 
   async insertCategory(db: SQLiteDatabase, c: Category) {
     await db.runAsync(
-      'INSERT INTO categories (id, kind, name, color, keywords, sort, is_other) VALUES (?, ?, ?, ?, ?, ?, 0)',
-      c.id, c.kind, c.name, c.color, c.keywords, c.sort,
+      'INSERT INTO categories (id, kind, name, color, icon, keywords, sort, is_other) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
+      c.id, c.kind, c.name, c.color, c.icon, c.keywords, c.sort,
     );
   },
 
   async updateCategory(db: SQLiteDatabase, id: string, patch: CategoryPatch) {
     // Only these column names ever reach the SQL text; the values are bound.
     const fields = Object.entries(patch).filter(
-      ([k, v]) => v !== undefined && (k === 'name' || k === 'color' || k === 'keywords' || k === 'budget'),
+      ([k, v]) => v !== undefined && (k === 'name' || k === 'color' || k === 'icon' || k === 'keywords' || k === 'budget'),
     );
     if (!fields.length) return;
     await db.runAsync(
@@ -279,8 +283,8 @@ export const repo = {
       );
       for (const c of data.categories) {
         await db.runAsync(
-          'INSERT INTO categories (id, kind, name, color, keywords, sort, is_other, budget) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          c.id, c.kind, c.name, c.color, c.keywords, c.sort, c.isOther ? 1 : 0, c.budget,
+          'INSERT INTO categories (id, kind, name, color, icon, keywords, sort, is_other, budget) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          c.id, c.kind, c.name, c.color, c.icon, c.keywords, c.sort, c.isOther ? 1 : 0, c.budget,
         );
       }
       for (const r of data.records) {
@@ -305,4 +309,4 @@ export const repo = {
   },
 };
 
-export type CategoryPatch = Partial<Pick<Category, 'name' | 'color' | 'keywords' | 'budget'>>;
+export type CategoryPatch = Partial<Pick<Category, 'name' | 'color' | 'icon' | 'keywords' | 'budget'>>;

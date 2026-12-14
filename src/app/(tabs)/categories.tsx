@@ -7,9 +7,10 @@ import { Button, ProBadge, Segmented } from '@/components/ui';
 import { PALETTE } from '@/db/seed';
 import { useI18n } from '@/i18n';
 import { parseAmount } from '@/lib/format';
+import { CATEGORY_ICONS } from '@/lib/icons';
 import type { Category, CategoryKind } from '@/lib/types';
 import { useData } from '@/store/useData';
-import { useTheme } from '@/theme';
+import { onColor, useTheme } from '@/theme';
 
 export default function CategoriesScreen() {
   const t = useTheme();
@@ -18,7 +19,7 @@ export default function CategoriesScreen() {
   const [kind, setKind] = useState<CategoryKind>('expense');
   const categories = useData((st) => st.categories);
   const addCategory = useData((st) => st.addCategory);
-  const [openColor, setOpenColor] = useState<string | null>(null);
+  const [openLook, setOpenLook] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
 
   // Built-ins first, newest last, "Прочее" at the bottom.
@@ -53,8 +54,8 @@ export default function CategoriesScreen() {
             // The name field is uncontrolled: remount it when the language changes the shown name.
             key={`${item.id}:${lang}`}
             category={item}
-            colorOpen={openColor === item.id}
-            onToggleColor={() => setOpenColor(openColor === item.id ? null : item.id)}
+            lookOpen={openLook === item.id}
+            onToggleLook={() => setOpenLook(openLook === item.id ? null : item.id)}
             autoFocus={focusId === item.id}
           />
         )}
@@ -74,13 +75,14 @@ export default function CategoriesScreen() {
 
 function CategoryRow({
   category: c,
-  colorOpen,
-  onToggleColor,
+  lookOpen,
+  onToggleLook,
   autoFocus,
 }: {
   category: Category;
-  colorOpen: boolean;
-  onToggleColor: () => void;
+  /** The colour and icon choices are showing */
+  lookOpen: boolean;
+  onToggleLook: () => void;
   autoFocus: boolean;
 }) {
   const t = useTheme();
@@ -88,6 +90,7 @@ function CategoryRow({
   const update = useData((st) => st.updateCategory);
   const remove = useData((st) => st.deleteCategory);
   const name = categoryName(c);
+  const ink = onColor(c.color);
 
   function confirmDelete() {
     Alert.alert(s.categories.deleteTitle(name), s.categories.deleteText, [
@@ -103,17 +106,20 @@ function CategoryRow({
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
       <View style={styles.top}>
         <Pressable
-          onPress={onToggleColor}
+          onPress={onToggleLook}
           style={({ pressed }) => [
             styles.swatchBtn,
-            { borderColor: colorOpen ? t.ink : t.line, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 },
+            { borderColor: lookOpen ? t.ink : t.line, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={s.categories.colorButton(name)}
-          accessibilityHint={s.categories.colorHint}
-          accessibilityState={{ expanded: colorOpen }}
+          accessibilityLabel={s.categories.lookButton(name)}
+          accessibilityHint={s.categories.lookHint}
+          accessibilityState={{ expanded: lookOpen }}
         >
-          <View style={[styles.swatch, { backgroundColor: c.color }]} />
+          {/* The icon on its colour, as Обзор's donut shows it */}
+          <View style={[styles.swatch, { backgroundColor: c.color }]}>
+            <Icon name={c.icon} size={17} color={ink} />
+          </View>
           <Icon name="down" size={14} color={t.muted} />
         </Pressable>
         {c.isOther ? (
@@ -156,23 +162,48 @@ function CategoryRow({
 
       {c.kind === 'expense' && <BudgetField category={c} name={name} input={input} />}
 
-      {colorOpen && (
-        <View style={styles.palette}>
-          {PALETTE.map((p) => (
-            <Pressable
-              key={p}
-              onPress={() => update(c.id, { color: p })}
-              style={styles.palCell}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: p === c.color }}
-              accessibilityLabel={s.categories.color(p)}
-            >
-              <View style={[styles.pal, { backgroundColor: p, borderColor: p === c.color ? t.ink : 'transparent' }]}>
-                {p === c.color && <Icon name="check" size={16} color="#fff" />}
-              </View>
-            </Pressable>
-          ))}
-        </View>
+      {lookOpen && (
+        <>
+          <Text style={[styles.kwLabel, { color: t.muted }]}>{s.categories.colorLabel}</Text>
+          <View style={styles.palette}>
+            {PALETTE.map((p) => (
+              <Pressable
+                key={p}
+                onPress={() => update(c.id, { color: p })}
+                style={styles.palCell}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: p === c.color }}
+                accessibilityLabel={s.categories.color(p)}
+              >
+                <View style={[styles.pal, { backgroundColor: p, borderColor: p === c.color ? t.ink : 'transparent' }]}>
+                  {p === c.color && <Icon name="check" size={16} color="#fff" />}
+                </View>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={[styles.kwLabel, { color: t.muted }]}>{s.categories.iconLabel}</Text>
+          <View style={styles.palette}>
+            {CATEGORY_ICONS.map((icon) => {
+              const on = icon === c.icon;
+              return (
+                <Pressable
+                  key={icon}
+                  onPress={() => update(c.id, { icon })}
+                  style={({ pressed }) => [styles.palCell, { opacity: pressed ? 0.6 : 1 }]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={s.categories.icons[icon]}
+                >
+                  {/* The chosen one sits on the category's colour, as on Обзор */}
+                  <View style={[styles.pal, on ? { backgroundColor: c.color, borderColor: t.ink } : { borderColor: 'transparent' }]}>
+                    <Icon name={icon} size={20} color={on ? ink : t.ink} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
       )}
     </View>
   );
@@ -234,12 +265,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  swatch: { width: 24, height: 24, borderRadius: 12 },
+  swatch: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
   kwLabel: { fontSize: 13, marginTop: 10, marginBottom: 6, marginLeft: 2 },
   del: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  // 8 columns: the 15 colours sit in two even rows instead of 7 + 7 + 1.
-  palette: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  // 8 columns: the 15 colours sit in two even rows instead of 7 + 7 + 1, the 30 icons in four.
+  palette: { flexDirection: 'row', flexWrap: 'wrap' },
   palCell: { width: '12.5%', height: 44, alignItems: 'center', justifyContent: 'center' },
   pal: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
 });

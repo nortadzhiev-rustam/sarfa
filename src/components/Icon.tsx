@@ -1,15 +1,20 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import type { CategoryIcon } from '@/lib/icons';
+import { categoryGlyph } from './categoryGlyphs';
 
 export type IconName =
   | 'chart' | 'list' | 'tag' | 'plus' | 'left' | 'right' | 'down' | 'paste' | 'trash' | 'check' | 'close' | 'target' | 'calendar'
   | 'settings' | 'star' | 'lock' | 'repeat' | 'share' | 'download' | 'gauge' | 'camera' | 'receipt';
 
-/** Small stroke icons drawn with react-native-svg, so the app needs no icon font. */
-export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
+/** Small stroke icons drawn with react-native-svg, so the app needs no icon font. Category icons: categoryGlyphs.ts */
+export function Icon({ name, size = 24, color }: { name: IconName | CategoryIcon; size?: number; color: ColorValue }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  const glyph = categoryGlyph(name);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {glyph?.d && <Path d={glyph.d} {...p} />}
+      {glyph?.circles?.map(([cx, cy, r], i) => <Circle key={i} cx={cx} cy={cy} r={r} {...p} />)}
       {name === 'chart' && (
         <>
           <Circle cx={12} cy={12} r={8.5} {...p} />
