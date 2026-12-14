@@ -1,0 +1,68 @@
+# Files EAS CLI leaves out of the project archive it uploads for EAS Build.
+# https://docs.expo.dev/build-reference/easignore/
+#
+# While this file exists, EAS CLI ignores every .gitignore, so the first
+# section repeats .gitignore. Keep the two in sync when .gitignore changes.
+# Check the result with:
+#   eas build:inspect --platform ios --stage archive --output /tmp/eas-archive --force
+
+# ---- Same as .gitignore ----
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+google-service-account*.json
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders (EAS Build runs prebuild to create them)
+/ios
+/android
+
+# Gradle output of local Expo modules
+modules/*/android/build/
+
+# ---- EAS only ----
+
+# Claude Code worktrees: each one is a full copy of the project, often with its
+# own ios/ build (~1.4 GB). Git hides them through .git/info/exclude, which
+# EAS CLI does not read, so they were being uploaded.
+/.claude
+
+# Store listing screenshots and creatives, used by `eas metadata` locally,
+# never by a build.
+/store
+
+# Editor and CI settings
+/.vscode
+/.github
