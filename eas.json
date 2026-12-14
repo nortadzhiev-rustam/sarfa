@@ -15,7 +15,11 @@
     "production": {
       "ios": {
         "appName": "Сарфа: расходы и доходы",
-        "language": "ru"
+        "language": "ru",
+        "ascAppId": "6844858097",
+        "ascApiKeyPath": "/Users/admin/.appstoreconnect/private_keys/AuthKey_T9Q99BAP7K.p8",
+        "ascApiKeyIssuerId": "2d113a73-719b-427c-ad84-64f40cf3f273",
+        "ascApiKeyId": "T9Q99BAP7K"
       },
       "android": {
         "track": "internal",
