@@ -9,7 +9,7 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with Expo Go. Everything runs there except buying Pro: `expo-iap` isn't in Expo Go, so the Pro screen says purchases need the store version (and Face ID falls back to the passcode). To buy in the store sandbox, run a development build with `npm run ios` / `npm run android`. In any development build, a "Pro in the development build" switch at the bottom of the Pro screen turns the Pro features on without a purchase; release builds don't have it. Expo Go shows its own loading screen, though: to see the app's splash, use a development or release build.
+Scan the QR code with Expo Go. Everything runs there except buying Pro and scanning receipts: `expo-iap` and the app's own receipt reader (`modules/receipt-reader`) aren't in Expo Go, so the Pro screen says purchases need the store version, the "Сканировать чек" buttons are hidden (and Face ID falls back to the passcode). To buy in the store sandbox, run a development build with `npm run ios` / `npm run android`. In any development build, a "Pro in the development build" switch at the bottom of the Pro screen turns the Pro features on without a purchase; release builds don't have it. Expo Go shows its own loading screen, though: to see the app's splash, use a development or release build.
 
 ## iOS 26 Liquid Glass
 
@@ -23,7 +23,7 @@ The splash is the brand donut on deep green (`#00463c`, `#00352d` in dark mode).
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # parser, categoriser, summary, plural, money-format, budget, repeating-record, CSV and backup tests (node --test)
+npm test            # parser, categoriser, receipt reader, summary, plural, money-format, budget, repeating-record, CSV and backup tests (node --test)
 ```
 
 ## What it does
@@ -42,6 +42,7 @@ Everything above stays free. Pro is a one-time in-app purchase (product id `sarf
 - **Budgets**: a monthly limit per expense category (Категории). Обзор gets a "Бюджеты" card with spent of limit, what's left, and a red bar when over.
 - **Repeating records**: "Повторять каждый месяц" on a new record. The record is added again on the same day every month (the last day in shorter months), including months the app wasn't opened. Listed and stopped in Настройки → Повторяющиеся записи.
 - **Export and backup** (Настройки → Данные): all records as CSV (semicolons and decimal comma for ru/tg/uz Excel, commas for English, UTF-8 with BOM), and a JSON backup of everything. "Восстановить из копии" is free, so a backup can always come back; it replaces all data after a confirmation. Pro and the lock aren't in backups: Pro comes back with "Restore purchase".
+- **Receipt scanning**: "Сканировать чек" on Обзор, and at the top of a new expense. Photograph a receipt or pick a photo of one; the add form fills in the total, the shop's name as the description, the date printed on it and a category, to check and save. A category read from a receipt is remembered for that shop, like one picked by hand. See "Reading receipts" below.
 - **App lock** (Настройки → Защита): Face ID, Touch ID, a fingerprint or the passcode when the app opens and when it returns after 30 seconds away. Turning it on asks once, so nobody locks themselves out.
 
 How it works: `src/store/usePro.ts` talks to the App Store and Google Play through `expo-iap`. It connects at launch, finishes purchases left open (Google refunds unacknowledged ones after three days), picks up Pro bought on another phone, and handles pending payments. Pro is then remembered in `settings` (`pro = 1`), so it works offline. Nothing goes to a server of ours, so a refund doesn't turn Pro off. Expect a few people to keep Pro after refunding: the price of having no server.
@@ -50,7 +51,15 @@ How it works: `src/store/usePro.ts` talks to the App Store and Google Play throu
 
 - **App Store Connect**: sign the Paid Apps agreement and add banking and tax (Business → Agreements). Create an in-app purchase: type **Non-Consumable**, product id `sarfa_pro`, a price, display names and descriptions in Russian and English, and a review screenshot of the Pro screen. Attach it to the next app version when you submit. Use per-country prices for Tajikistan, Uzbekistan and Russia. Join the App Store Small Business Program for a 15% commission.
 - **Play Console**: set up a payments profile (merchant account), then Monetize → Products → In-app products → create `sarfa_pro` (one-time), with a price and translations. Play only shows it once a build with the billing library is on a testing track. Add license testers (Settings → License testing) to buy without being charged.
-- **Review note**: add "Сарфа Pro is a one-time purchase on the Pro screen (Settings → Сарфа Pro). It unlocks budgets, repeating records, CSV export and backup, and Face ID lock. Restore purchase is on the same screen."
+- **Review note**: add "Сарфа Pro is a one-time purchase on the Pro screen (Settings → Сарфа Pro). It unlocks budgets, receipt scanning, repeating records, CSV export and backup, and Face ID lock. Receipts are read on the device; the photo is not uploaded or kept. Restore purchase is on the same screen."
+
+### Reading receipts
+
+Everything happens on the phone: no server, no upload, and the photo is deleted from the cache when the add form closes. Camera and photo access use `expo-image-picker` (the microphone permission is turned off in `app.json`).
+
+- **Text**: a local Expo module, `modules/receipt-reader`, returns each line of text with its box. iOS uses Apple's Vision (`VNRecognizeTextRequest`, Russian and English, in the app language's order). Android uses ML Kit's bundled Latin model (`com.google.mlkit:text-recognition`, about 4 MB, works offline and without Google Play services). ML Kit has no Cyrillic model, so on Android Russian and Tajik words may not come through: amounts and dates do, and without a readable "Итого" the largest amount with kopecks is taken.
+- **Reading** (`src/lib/receipt.ts`, tested in `receipt.test.ts`): lines are put back into rows (a label and its amount far to the right come back as two lines). The total is the last row naming it ("Итого", "К оплате", "Ҳамагӣ", "Jami", "Total"), ahead of card or cash rows; change, item counts, subtotals, tax and discounts are skipped. The shop is the first header row that isn't a title, address or id, without "ООО", "MChJ", "ҶДММ" or quotes. The date is the first day-first date that isn't in the future or more than two years back.
+- **Category**: a choice remembered for the shop wins, then a keyword of four letters or more in the shop's name ("кафе", "аптек"); otherwise every row votes with its own keywords, so "АЗС" and "АИ-95" outvote the "газ" in "Газпромнефть". Database version 4 adds words receipts print to the built-in categories (fuel, groceries, pharmacies, cafés, and Tajik shop words such as "дорухона" or "мағоза"), appended like the version 2 keywords.
 
 ## Languages and currencies
 
@@ -66,6 +75,7 @@ How it works: `src/store/usePro.ts` talks to the App Store and Google Play throu
 src/
   app/                 Expo Router screens
     _layout.tsx        SQLiteProvider + store bootstrap + lock + stack (modals: add, import, goal, settings, pro, recurring)
+                       (add also reads a scanned receipt into the form)
     (tabs)/            index (Обзор), records, categories
     add.tsx import.tsx goal.tsx settings.tsx pro.tsx recurring.tsx
   db/                  migrate.ts (PRAGMA user_version migrations), repo.ts (queries), seed.ts
@@ -73,16 +83,20 @@ src/
                        Pro, lock, repeating records
   store/usePro.ts      The Pro purchase through expo-iap: price, buy, restore, finishing transactions
   services/            data.ts (CSV export, backup, restore: file system, share sheet, document picker),
-                       lock.ts (Face ID / fingerprint / passcode)
+                       lock.ts (Face ID / fingerprint / passcode), receipt.ts (receipt photo: camera or library,
+                       reading it, deleting it)
   hooks/               useProSettings (the Pro and data rows both settings forms share)
   i18n.ts              useI18n(): strings and formatters for the current language and currency
-  lib/                 parse.ts (note parser + categoriser), summary.ts (+ budgets), format.ts (no Intl dependency),
+  lib/                 parse.ts (note parser + categoriser), receipt.ts (total, shop, date and category of a receipt),
+                       summary.ts (+ budgets), format.ts (no Intl dependency),
                        recurring.ts (due dates), backup.ts (CSV, backup file format and checks),
                        lang.ts (languages, plural rules), currency.ts, i18n.ts, strings/ (ru, tg, uz, en)
   components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card, ProBadge),
                        Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet),
                        Segmented (.ios: native glass picker; DrawnSegmented elsewhere),
                        SettingsForm (.ios: native SwiftUI form), LockGate (the lock screen)
+modules/
+  receipt-reader/      Local Expo module: on-device text recognition (Swift + Vision, Kotlin + ML Kit)
 ```
 
 Data lives in `sarfa.db` on the device. Tables: `records`, `categories` (with `budget`, 0 = none), `overrides` (remembered manual category choices), `recurring` (repeating records: day of month and the last month filled), `settings` (savings goal, language, currency, `pro`, `lock`).

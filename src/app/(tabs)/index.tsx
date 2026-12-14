@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, Dot, MonthSwitcher } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { budgetLines, summarize, type BudgetLine } from '@/lib/summary';
+import { pickReceiptPhoto, SCAN_AVAILABLE } from '@/services/receipt';
 import { useData } from '@/store/useData';
 import { useTabBar } from '@/store/useTabBar';
 import { brand, useTheme } from '@/theme';
@@ -30,6 +31,16 @@ export default function SummaryScreen() {
     () => (pro ? budgetLines(s.expenseByCategory, categories) : []),
     [pro, s.expenseByCategory, categories],
   );
+
+  /** Pro: photographs a receipt and opens the add form, which reads it. */
+  async function scanReceipt() {
+    if (!pro) {
+      router.push('/pro');
+      return;
+    }
+    const uri = await pickReceiptPhoto();
+    if (uri) router.push({ pathname: '/add', params: { receipt: uri } });
+  }
 
   const hasIncome = s.income > 0;
   const negative = hasIncome && s.balance < 0;
@@ -158,6 +169,7 @@ export default function SummaryScreen() {
 
         <View style={[styles.body, { backgroundColor: t.bg }]}>
           <Button label={str.titles.note} icon="paste" kind="ghost" onPress={() => router.push('/import')} />
+          {SCAN_AVAILABLE && <Button label={str.scan.button} icon="camera" kind="ghost" badge={!pro} onPress={scanReceipt} />}
 
           {budgets.length > 0 && (
             <Card>

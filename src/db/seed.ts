@@ -43,6 +43,18 @@ export const SEED_KEYWORDS_V2: Record<string, string> = {
   i_gift: 'gift, transfer, sovgʻa, oʻtkazma, yordam, hadya',
 };
 
+/**
+ * Words receipts print, added in database version 4 the same way: what a shop sells ("молоко",
+ * "АИ-95"), the kind of shop in Russian and Tajik ("АЗС", "дорухона", "мағоза", "ошхона").
+ * Not "метан", which hides in "сметана", nor "шир" (milk in Tajik), which starts "ширкат" (company).
+ */
+export const SEED_KEYWORDS_V4: Record<string, string> = {
+  e_groc: 'молок, сыр, мяс, овощ, фрукт, яйц, мағоза, магоза, дӯкон, дукон',
+  e_health: 'дорухона, дору, стоматолог, оптик',
+  e_food: 'пицц, бургер, шаурм, чайхан, чойхона, ошхона, тарабхона',
+  e_trans: 'азс, заправк, топлив, аи-92, аи-95, дизел, пропан, парковк',
+};
+
 /** Colours offered for new categories and in the colour picker. */
 export const PALETTE = [
   '#e8875a', '#ff6f59', '#f2a8c9', '#e06c9f', '#c98bf0', '#b0a2ff', '#6c8cff',

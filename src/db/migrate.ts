@@ -1,8 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { mergeKeywords } from '@/lib/parse';
-import { SEED_CATEGORIES, SEED_KEYWORDS_V2 } from './seed';
+import { SEED_CATEGORIES, SEED_KEYWORDS_V2, SEED_KEYWORDS_V4 } from './seed';
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 /** Runs from SQLiteProvider's onInit before any screen reads the database. */
 export async function migrate(db: SQLiteDatabase) {
@@ -56,14 +56,7 @@ export async function migrate(db: SQLiteDatabase) {
     // English and Uzbek keywords for the built-in categories. Appended to what each category has,
     // so keywords the user typed or removed stay as they are; a deleted category is skipped.
     // A new install runs this right after the seed above.
-    await db.withTransactionAsync(async () => {
-      for (const [id, extra] of Object.entries(SEED_KEYWORDS_V2)) {
-        const cat = await db.getFirstAsync<{ keywords: string }>('SELECT keywords FROM categories WHERE id = ?', id);
-        if (!cat) continue;
-        const merged = mergeKeywords(cat.keywords, extra);
-        if (merged !== cat.keywords) await db.runAsync('UPDATE categories SET keywords = ? WHERE id = ?', merged, id);
-      }
-    });
+    await appendKeywords(db, SEED_KEYWORDS_V2);
     version = 2;
   }
 
@@ -85,7 +78,25 @@ export async function migrate(db: SQLiteDatabase) {
     version = 3;
   }
 
-  // Future migrations go here: if (version === 3) { ...; version = 4; }
+  if (version === 3) {
+    // Words receipts print, so a scanned receipt (Pro) finds its category. Appended like version 2.
+    await appendKeywords(db, SEED_KEYWORDS_V4);
+    version = 4;
+  }
+
+  // Future migrations go here: if (version === 4) { ...; version = 5; }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+}
+
+/** Appends keywords to built-in categories, keeping what each has; a deleted category is skipped. */
+async function appendKeywords(db: SQLiteDatabase, extra: Record<string, string>) {
+  await db.withTransactionAsync(async () => {
+    for (const [id, words] of Object.entries(extra)) {
+      const cat = await db.getFirstAsync<{ keywords: string }>('SELECT keywords FROM categories WHERE id = ?', id);
+      if (!cat) continue;
+      const merged = mergeKeywords(cat.keywords, words);
+      if (merged !== cat.keywords) await db.runAsync('UPDATE categories SET keywords = ? WHERE id = ?', merged, id);
+    }
+  });
 }
