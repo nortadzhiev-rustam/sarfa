@@ -185,6 +185,15 @@ export const ru = {
     badge: 'PRO',
     devToggle: 'Pro в сборке для разработки',
   },
+  /** The sheet a category on Обзор opens. `pct` is a whole number or "<1" */
+  categorySheet: {
+    share: {
+      expense: (pct: string) => `${pct}% расходов за месяц`,
+      income: (pct: string) => `${pct}% доходов за месяц`,
+    },
+    empty: 'В этом месяце в категории нет записей.',
+    openHint: 'Показывает записи категории',
+  },
   /** Receipt scanning (Pro) */
   scan: {
     /** On Обзор and the add form; also the title of the camera-or-photo choice on Android */

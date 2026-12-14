@@ -175,6 +175,14 @@ export const tg: Strings = {
     badge: 'PRO',
     devToggle: 'Pro дар сохтори таҳия',
   },
+  categorySheet: {
+    share: {
+      expense: (pct) => `${pct}% хароҷоти моҳ`,
+      income: (pct) => `${pct}% даромади моҳ`,
+    },
+    empty: 'Дар ин моҳ дар категория сабт нест.',
+    openHint: 'Сабтҳои категорияро нишон медиҳад',
+  },
   /** Receipt scanning (Pro) */
   scan: {
     button: 'Скани чек',

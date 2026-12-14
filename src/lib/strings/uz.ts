@@ -175,6 +175,14 @@ export const uz: Strings = {
     badge: 'PRO',
     devToggle: 'Ishlab chiqish yigʻmasida Pro',
   },
+  categorySheet: {
+    share: {
+      expense: (pct) => `Oylik xarajatlarning ${pct}%`,
+      income: (pct) => `Oylik daromadning ${pct}%`,
+    },
+    empty: 'Bu oy toifada yozuv yoʻq.',
+    openHint: 'Toifa yozuvlarini koʻrsatadi',
+  },
   /** Receipt scanning (Pro) */
   scan: {
     button: 'Chekni skanerlash',

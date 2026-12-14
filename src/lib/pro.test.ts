@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BackupError, makeBackup, parseBackup, toCsv, type BackupData } from './backup.ts';
 import { fullDate } from './format.ts';
 import { dateInMonth, dueDates } from './recurring.ts';
-import { budgetLines, summarize } from './summary.ts';
+import { budgetLines, recordsOfCategory, summarize } from './summary.ts';
 import type { Category, MoneyRecord } from './types.ts';
 
 const cat = (id: string, kind: 'expense' | 'income', name: string, budget = 0, isOther = false): Category => ({
@@ -46,6 +46,19 @@ test('a repeating record is due once a month, from the month after its last one,
   assert.deepEqual(dueDates({ day: 31, lastMonth: '2026-01' }, '2026-03-31'), ['2026-02-28', '2026-03-31']);
   assert.deepEqual(dueDates({ day: 1, lastMonth: '2026-12' }, '2027-01-01'), ['2027-01-01']);
   assert.deepEqual(dueDates({ day: 1, lastMonth: '2020-01' }, '2026-12-11', 3), ['2020-02-01', '2020-03-01', '2020-04-01']);
+});
+
+test('a category’s records are the ones its total counts, newest first', () => {
+  const s = summarize(RECORDS, CATS);
+  for (const t of [...s.expenseByCategory, ...s.incomeByCategory]) {
+    const list = recordsOfCategory(RECORDS, CATS, t.category.id);
+    assert.equal(list.length, t.count, t.category.id);
+    assert.equal(list.reduce((sum, r) => sum + r.amount, 0), t.sum, t.category.id);
+  }
+  // A record whose category was deleted counts as "Прочее" of its own kind.
+  assert.deepEqual(recordsOfCategory(RECORDS, CATS, 'e_other').map((r) => r.id), [5]);
+  assert.deepEqual(recordsOfCategory(RECORDS, CATS, 'i_other'), []);
+  assert.deepEqual(recordsOfCategory(RECORDS, CATS, 'missing'), []);
 });
 
 test('budgets compare the month’s spending with each limit, the closest to it first', () => {

@@ -32,6 +32,8 @@ export default function SummaryScreen() {
     [pro, s.expenseByCategory, categories],
   );
 
+  const openCategory = (id: string) => router.push({ pathname: '/category', params: { id } });
+
   /** Pro: photographs a receipt and opens the add form, which reads it. */
   async function scanReceipt() {
     if (!pro) {
@@ -148,9 +150,16 @@ export default function SummaryScreen() {
           )}
 
           {s.expenseByCategory.map((c, i) => (
-            <View
+            <Pressable
               key={c.category.id}
-              style={[styles.catRow, i === s.expenseByCategory.length - 1 && { borderBottomWidth: 0 }]}
+              onPress={() => openCategory(c.category.id)}
+              style={({ pressed }) => [
+                styles.catRow,
+                i === s.expenseByCategory.length - 1 && { borderBottomWidth: 0 },
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityHint={str.categorySheet.openHint}
             >
               <View style={styles.catTop}>
                 <Dot color={c.category.color} size={13} />
@@ -163,7 +172,7 @@ export default function SummaryScreen() {
               <View style={styles.bar}>
                 <View style={{ width: `${c.share * 100}%`, height: '100%', backgroundColor: c.category.color }} />
               </View>
-            </View>
+            </Pressable>
           ))}
         </View>
 
@@ -186,16 +195,23 @@ export default function SummaryScreen() {
               <Text style={{ color: t.muted, marginTop: 6 }}>{str.overview.noIncome}</Text>
             ) : (
               s.incomeByCategory.map((c, i) => (
-                <View
+                <Pressable
                   key={c.category.id}
-                  style={[styles.incRow, { borderColor: t.line }, i === s.incomeByCategory.length - 1 && { borderBottomWidth: 0, paddingBottom: 0 }]}
+                  onPress={() => openCategory(c.category.id)}
+                  style={({ pressed }) => [
+                    styles.incRow,
+                    { borderColor: t.line, opacity: pressed ? 0.6 : 1 },
+                    i === s.incomeByCategory.length - 1 && { borderBottomWidth: 0, paddingBottom: 0 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityHint={str.categorySheet.openHint}
                 >
                   <Dot color={c.category.color} />
                   <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
                     {categoryName(c.category)}
                   </Text>
                   <Text style={{ color: t.income, fontWeight: '600', fontSize: 16 }}>+{money(c.sum)}</Text>
-                </View>
+                </Pressable>
               ))
             )}
           </Card>
@@ -243,7 +259,16 @@ function Budget({ line: b, first }: { line: BudgetLine; first: boolean }) {
   const { s, fmt, money, categoryName } = useI18n();
   const over = b.left < 0;
   return (
-    <View style={[styles.budRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+    <Pressable
+      onPress={() => router.push({ pathname: '/category', params: { id: b.category.id } })}
+      style={({ pressed }) => [
+        styles.budRow,
+        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+        { opacity: pressed ? 0.6 : 1 },
+      ]}
+      accessibilityRole="button"
+      accessibilityHint={s.categorySheet.openHint}
+    >
       <View style={styles.budTop}>
         <Dot color={b.category.color} />
         <Text style={{ flex: 1, color: t.ink, fontSize: 16 }} numberOfLines={1}>
@@ -259,7 +284,7 @@ function Budget({ line: b, first }: { line: BudgetLine; first: boolean }) {
       <Text style={{ color: over ? t.danger : t.muted, fontSize: 13, fontWeight: over ? '600' : '400' }}>
         {over ? s.budgets.over(money(-b.left)) : s.budgets.left(money(b.left))}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

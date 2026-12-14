@@ -180,6 +180,14 @@ export const en: Strings = {
     badge: 'PRO',
     devToggle: 'Pro in the development build',
   },
+  categorySheet: {
+    share: {
+      expense: (pct) => `${pct}% of the month’s expenses`,
+      income: (pct) => `${pct}% of the month’s income`,
+    },
+    empty: 'No records in this category this month.',
+    openHint: 'Shows the category’s records',
+  },
   /** Receipt scanning (Pro) */
   scan: {
     button: 'Scan a receipt',
