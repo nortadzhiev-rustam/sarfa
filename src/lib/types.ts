@@ -1,3 +1,5 @@
+import type { CategoryIcon } from './icons.ts';
+
 export type RecordKind = 'expense' | 'income' | 'saving';
 export type CategoryKind = 'expense' | 'income';
 
@@ -6,6 +8,8 @@ export interface Category {
   kind: CategoryKind;
   name: string;
   color: string;
+  /** Drawn on its colour on Обзор's donut; see lib/icons.ts */
+  icon: CategoryIcon;
   keywords: string;
   sort: number;
   isOther: boolean;

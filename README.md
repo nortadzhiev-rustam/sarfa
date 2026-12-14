@@ -23,14 +23,14 @@ The splash is the brand donut on deep green (`#00463c`, `#00352d` in dark mode).
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # parser, categoriser, receipt reader, summary, plural, money-format, budget, repeating-record, CSV and backup tests (node --test)
+npm test            # parser, categoriser, receipt reader, summary, plural, money-format, budget, repeating-record, CSV, backup and donut-icon tests (node --test)
 ```
 
 ## What it does
 
-- **Обзор**: month switcher, "Остаток" (income − expenses − savings), totals, expense donut by category, income by source, savings goal.
+- **Обзор**: month switcher, "Остаток" (income − expenses − savings), totals, expense donut by category, income by source, savings goal. A short line runs from the middle of each slice to a small circle with the category's icon, both in its colour. Icons of neighbouring slices move apart so they don't overlap; slices under 2% get none, and when too many crowd together the smallest give way (`lib/donut.ts`).
 - **Записи**: the month's records grouped by day, filter by type; tap to edit or delete.
-- **Категории**: add, rename, recolour and delete expense and income categories and edit their keywords. Deleting moves records to "Прочее".
+- **Категории**: add, rename, recolour and delete expense and income categories, pick their icons and edit their keywords. The button left of the name shows the icon on its colour and opens the colour and icon choices. Built-in categories come with icons (a cart for "Продукты", a car for "Транспорт"…); new ones start with a neutral tag. Deleting moves records to "Прочее".
 - **+ (add)**: amount, description, auto-picked category (tap another to override; the choice is remembered for that description), date. Typing "150 такси" into the description fills both fields.
 - **Вставить заметку**: paste a Notes list like `150 смн - телефон фактура`. Heading lines "Доходы", "Накопления" and "Расходы" (or the same words in Tajik, Uzbek or English) switch the type of the lines below them. "смн" is always understood, and so are the selected currency's sign and code (`$12.5 - coffee`, `150 ₽ такси`).
 - **Настройки** (gear on Обзор): app language (Русский, Тоҷикӣ, Oʻzbekcha, English) and currency (TJS, RUB, USD, EUR, UZS). Both apply at once and are kept in `settings`. Changing the currency relabels amounts; nothing is converted. Until a language is picked, the app follows the device language, falling back to Russian.
@@ -41,7 +41,7 @@ Everything above stays free. Pro is a one-time in-app purchase (product id `sarf
 
 - **Budgets**: a monthly limit per expense category (Категории). Обзор gets a "Бюджеты" card with spent of limit, what's left, and a red bar when over.
 - **Repeating records**: "Повторять каждый месяц" on a new record. The record is added again on the same day every month (the last day in shorter months), including months the app wasn't opened. Listed and stopped in Настройки → Повторяющиеся записи.
-- **Export and backup** (Настройки → Данные): all records as CSV (semicolons and decimal comma for ru/tg/uz Excel, commas for English, UTF-8 with BOM), and a JSON backup of everything. "Восстановить из копии" is free, so a backup can always come back; it replaces all data after a confirmation. Pro and the lock aren't in backups: Pro comes back with "Restore purchase".
+- **Export and backup** (Настройки → Данные): all records as CSV (semicolons and decimal comma for ru/tg/uz Excel, commas for English, UTF-8 with BOM), and a JSON backup of everything, category icons included (copies made before icons restore with the default ones). "Восстановить из копии" is free, so a backup can always come back; it replaces all data after a confirmation. Pro and the lock aren't in backups: Pro comes back with "Restore purchase".
 - **Receipt scanning**: "Сканировать чек" on Обзор, and at the top of a new expense. Photograph a receipt or pick a photo of one; the add form fills in the total, the shop's name as the description, the date printed on it and a category, to check and save. A category read from a receipt is remembered for that shop, like one picked by hand. See "Reading receipts" below.
 - **App lock** (Настройки → Защита): Face ID, Touch ID, a fingerprint or the passcode when the app opens and when it returns after 30 seconds away. Turning it on asks once, so nobody locks themselves out.
 
@@ -90,8 +90,11 @@ src/
   lib/                 parse.ts (note parser + categoriser), receipt.ts (total, shop, date and category of a receipt),
                        summary.ts (+ budgets), format.ts (no Intl dependency),
                        recurring.ts (due dates), backup.ts (CSV, backup file format and checks),
+                       icons.ts (category icon names, built-in defaults), donut.ts (where the donut's icons go),
+                       color.ts (icon ink on a category colour),
                        lang.ts (languages, plural rules), currency.ts, i18n.ts, strings/ (ru, tg, uz, en)
-  components/          Donut (react-native-svg), Icon, ui (Segmented, Button, MonthSwitcher, Card, ProBadge),
+  components/          Donut (react-native-svg, with the category icons around it), Icon (+ categoryGlyphs: the
+                       category icons, 24×24 strokes like the rest), ui (Segmented, Button, MonthSwitcher, Card, ProBadge),
                        Fab (.ios: glass button), DateField + DatePickerSheet (.ios: glass sheet),
                        Segmented (.ios: native glass picker; DrawnSegmented elsewhere),
                        SettingsForm (.ios: native SwiftUI form), LockGate (the lock screen)
@@ -99,7 +102,7 @@ modules/
   receipt-reader/      Local Expo module: on-device text recognition (Swift + Vision, Kotlin + ML Kit)
 ```
 
-Data lives in `sarfa.db` on the device. Tables: `records`, `categories` (with `budget`, 0 = none), `overrides` (remembered manual category choices), `recurring` (repeating records: day of month and the last month filled), `settings` (savings goal, language, currency, `pro`, `lock`).
+Data lives in `sarfa.db` on the device. Tables: `records`, `categories` (with `budget`, 0 = none, and `icon`; database version 5 added it and gave the built-in categories theirs), `overrides` (remembered manual category choices), `recurring` (repeating records: day of month and the last month filled), `settings` (savings goal, language, currency, `pro`, `lock`).
 
 ## Categorising rules
 

@@ -1,4 +1,5 @@
 import { categoryName } from './i18n.ts';
+import { iconOrDefault } from './icons.ts';
 import type { Lang } from './lang.ts';
 import { STRINGS } from './strings/index.ts';
 import type { Category, CategoryKind, MoneyRecord, Overrides, RecordKind, RecurringRule } from './types.ts';
@@ -76,8 +77,9 @@ function toCategory(v: unknown): Category {
   ) invalid();
   const budget = isNum(v.budget) && v.budget > 0 ? v.budget : 0;
   return {
-    id: v.id, kind: v.kind as CategoryKind, name: v.name, color: v.color, keywords: v.keywords,
-    sort: v.sort, isOther: v.isOther, budget,
+    // Copies made before icons, or with an icon from a later version, get the category's default.
+    id: v.id, kind: v.kind as CategoryKind, name: v.name, color: v.color, icon: iconOrDefault(v.icon, v.id),
+    keywords: v.keywords, sort: v.sort, isOther: v.isOther, budget,
   };
 }
 

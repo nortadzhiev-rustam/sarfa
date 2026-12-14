@@ -140,7 +140,7 @@ export default function SummaryScreen() {
               <Donut
                 size={200}
                 track="rgba(255,255,255,0.12)"
-                slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color }))}
+                slices={s.expenseByCategory.map((c) => ({ key: c.category.id, value: c.sum, color: c.category.color, icon: c.category.icon }))}
                 center={fmt(s.expense)}
                 caption={str.overview.donutCaption(symbol)}
                 centerColor="#fff"
@@ -322,7 +322,8 @@ const styles = StyleSheet.create({
   },
   totLabel: { color: brand.lime, fontSize: 13 },
   totValue: { fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  donutWrap: { alignItems: 'center', marginVertical: 22 },
+  // The donut brings its own room for the category icons around it.
+  donutWrap: { alignItems: 'center', marginVertical: 6 },
   empty: { color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center', marginTop: 4 },
   catRow: { paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.16)' },
   catTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },

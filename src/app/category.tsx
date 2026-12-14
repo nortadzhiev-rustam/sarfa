@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/Icon';
 import { useI18n } from '@/i18n';
 import { recordsOfCategory, summarize } from '@/lib/summary';
 import { useData } from '@/store/useData';
-import { useTheme } from '@/theme';
+import { onColor, useTheme } from '@/theme';
 
 /**
  * The sheet a category on Обзор opens: its total for the month on screen, its share of the
@@ -39,7 +40,9 @@ export default function CategorySheet() {
   return (
     <ScrollView contentContainerStyle={styles.body}>
       <View style={styles.head}>
-        <View style={[styles.swatch, { backgroundColor: category.color }]} />
+        <View style={[styles.swatch, { backgroundColor: category.color }]}>
+          <Icon name={category.icon} size={22} color={onColor(category.color)} />
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: t.ink }]} numberOfLines={2} accessibilityRole="header">
             {categoryName(category)}
@@ -121,7 +124,7 @@ export default function CategorySheet() {
 const styles = StyleSheet.create({
   body: { padding: 20, paddingTop: 28, paddingBottom: 40, gap: 20 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  swatch: { width: 40, height: 40, borderRadius: 12 },
+  swatch: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '700' },
   total: { fontSize: 36, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   bar: { height: 6, borderRadius: 3, overflow: 'hidden' },
