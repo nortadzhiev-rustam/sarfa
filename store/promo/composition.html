@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<!--
+  Сарфа promo video, 1080 x 1920 (9:16), driven frame by frame by render.mjs (see README.md):
+    composition.html?lang=en            window.seek(t) draws the frame at t seconds
+    composition.html?lang=en&still=12   renders one frame (for checking) and sets window.done
+  window.renderAudio() (audio.js) renders the soundtrack offline and returns a base64 WAV.
+  The phone shows real footage recorded from the iOS Simulator (clips/<lang>-take1.mp4);
+  `cuts` pick the pieces of that recording each scene plays.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #00352d; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+         -webkit-font-smoothing: antialiased; color: #fff; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .abs { position: absolute; }
+  #bg { position: absolute; inset: 0; background: linear-gradient(180deg, #06594c 0%, #00463c 42%, #00352d 100%); }
+  .blob { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; }
+  #vignette { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 40%, transparent 55%, rgba(0, 20, 16, 0.55) 100%); }
+
+  /* intro */
+  #intro { position: absolute; inset: 0; }
+  #ring { position: absolute; left: 340px; top: 470px; width: 400px; height: 400px; overflow: visible; }
+  #word { position: absolute; left: 0; right: 0; top: 930px; text-align: center; font-size: 168px; font-weight: 800; letter-spacing: -0.035em; }
+  #tagline { position: absolute; left: 60px; right: 60px; top: 1150px; text-align: center; font-size: 50px; font-weight: 500; line-height: 1.25; color: rgba(230, 245, 200, 0.8); }
+
+  /* feature headline */
+  #head { position: absolute; left: 50px; right: 50px; top: 120px; height: 440px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+  .scene-head { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; flex-direction: column; align-items: center; }
+  .line { overflow: hidden; padding: 0 10px 6px; }
+  .line > span { display: inline-block; font-size: 84px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; white-space: nowrap; }
+  .accent { color: #d6f5a3; }
+  .badge { display: inline-flex; align-items: center; gap: 12px; padding: 12px 26px; margin-bottom: 26px; border-radius: 99px; background: #d6f5a3; color: #00463c; font-size: 34px; font-weight: 800; letter-spacing: 0.02em; }
+
+  /* phone */
+  #phone { position: absolute; left: 239px; top: 600px; width: 602px; height: 1272px; transform-origin: 50% 60%; }
+  #shadow { position: absolute; left: 40px; right: 40px; top: 80px; bottom: -20px; border-radius: 120px; background: rgba(0, 16, 12, 0.6); filter: blur(46px); }
+  #body { position: absolute; inset: 0; border-radius: 98px; background: linear-gradient(145deg, #3d4a47 0%, #121817 18%, #0a0f0e 60%, #2a3533 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08); }
+  #screen { position: absolute; left: 15px; top: 15px; width: 572px; height: 1242px; border-radius: 83px; overflow: hidden; background: #00463c; isolation: isolate; }
+  #screen video { position: absolute; left: 0; top: 0; width: 572px; height: 1242px; }
+  #island { position: absolute; left: 204px; top: 15px; width: 164px; height: 47px; border-radius: 24px; background: #000; }
+  .btn { position: absolute; width: 6px; border-radius: 3px; background: #1c2523; }
+  .tap { position: absolute; border-radius: 50%; pointer-events: none; }
+
+  /* privacy */
+  #privacy { position: absolute; inset: 0; }
+  #shield { position: absolute; left: 450px; top: 440px; width: 180px; height: 180px; overflow: visible; }
+  .pline { position: absolute; left: 0; right: 0; text-align: center; font-size: 118px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+  #psub { position: absolute; left: 80px; right: 80px; top: 1250px; text-align: center; font-size: 50px; font-weight: 500; line-height: 1.3; color: rgba(230, 245, 200, 0.85); }
+
+  /* outro */
+  #outro { position: absolute; inset: 0; }
+  #icon { position: absolute; left: 395px; top: 560px; width: 290px; height: 290px; border-radius: 66px; overflow: hidden; box-shadow: 0 40px 90px rgba(0, 18, 14, 0.55), 0 0 0 3px rgba(230,245,200,0.12); }
+  #icon img { width: 100%; height: 100%; display: block; }
+  #oname { position: absolute; left: 0; right: 0; top: 905px; text-align: center; font-size: 132px; font-weight: 800; letter-spacing: -0.035em; }
+  #osub { position: absolute; left: 0; right: 0; top: 1075px; text-align: center; font-size: 52px; font-weight: 600; color: #d6f5a3; }
+  #olangs { position: absolute; left: 40px; right: 40px; top: 1200px; text-align: center; font-size: 38px; font-weight: 500; color: rgba(230, 245, 200, 0.72); }
+  #octa { position: absolute; left: 0; right: 0; top: 1330px; display: flex; justify-content: center; }
+  #octa span { padding: 26px 54px; border-radius: 99px; background: #d6f5a3; color: #00463c; font-size: 46px; font-weight: 800; letter-spacing: -0.01em; }
+  #fade { position: absolute; inset: 0; background: #00352d; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="blob" id="b1" style="background: radial-gradient(closest-side, rgba(64, 196, 160, 0.26), transparent)"></div>
+    <div class="blob" id="b2" style="background: radial-gradient(closest-side, rgba(214, 245, 163, 0.20), transparent)"></div>
+    <div class="blob" id="b3" style="background: radial-gradient(closest-side, rgba(169, 216, 255, 0.24), transparent)"></div>
+  </div>
+  <div id="vignette"></div>
+
+  <div id="intro">
+    <svg id="ring" viewBox="137 137 750 750">
+      <defs><filter id="rs" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#00140f" flood-opacity="0.5"/></filter></defs>
+      <g filter="url(#rs)">
+        <path id="arc1" pathLength="1" d="M727.51 317.95A290 290 0 0 0 401.02 244.07" stroke="#ff6f59" stroke-width="150" fill="none" stroke-dasharray="1 1"/>
+        <path id="arc2" pathLength="1" d="M387.15 250.25A290 290 0 0 0 415.2 785.37" stroke="#e6f5c8" stroke-width="150" fill="none" stroke-dasharray="1 1"/>
+        <path id="arc3" pathLength="1" d="M429.64 790.06A290 290 0 0 0 727.51 706.05" stroke="#a9d8ff" stroke-width="150" fill="none" stroke-dasharray="1 1"/>
+        <circle id="cap1" cx="727.51" cy="317.95" r="75" fill="#ff6f59"/>
+        <circle id="cap2" cx="727.51" cy="706.05" r="75" fill="#a9d8ff"/>
+      </g>
+    </svg>
+    <div id="word"></div>
+    <div id="tagline"></div>
+  </div>
+
+  <div id="head"></div>
+
+  <div id="phone">
+    <div id="shadow"></div>
+    <div class="btn" style="left:-5px; top:250px; height:70px"></div>
+    <div class="btn" style="left:-5px; top:350px; height:110px"></div>
+    <div class="btn" style="left:-5px; top:480px; height:110px"></div>
+    <div class="btn" style="right:-5px; top:380px; height:170px"></div>
+    <div id="body"></div>
+    <div id="screen">
+      <video id="vB" muted playsinline preload="auto"></video>
+      <video id="vA" muted playsinline preload="auto"></video>
+      <div id="taps"></div>
+    </div>
+  </div>
+
+  <div id="privacy">
+    <svg id="shield" viewBox="0 0 24 24" fill="none" stroke="#d6f5a3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path id="shieldPath" pathLength="1" stroke-dasharray="1 1" d="M12 2.8 19.5 5.6v5.6c0 4.6-3.1 8.6-7.5 10-4.4-1.4-7.5-5.4-7.5-10V5.6Z"/>
+      <path id="shieldTick" pathLength="1" stroke-dasharray="1 1" d="m8.6 12 2.4 2.4 4.6-4.8"/>
+    </svg>
+    <div class="pline" id="p0"></div>
+    <div class="pline" id="p1"></div>
+    <div class="pline" id="p2"></div>
+    <div id="psub"></div>
+  </div>
+
+  <div id="outro">
+    <div id="icon"><img src="app/assets/icon.png" alt=""></div>
+    <div id="oname"></div>
+    <div id="osub"></div>
+    <div id="olangs"></div>
+    <div id="octa"><span></span></div>
+  </div>
+  <div id="fade"></div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const LANG = q.get('lang') || 'en';
+window.W = 1080; window.H = 1920;
+
+// Words and, per language, the pieces of that language's recording each scene plays:
+// [from, to, rate] in recording seconds. Taps: [recording second, x, y] in the simulator's
+// 722 x 1568 point space.
+const L = {
+  en: {
+    name: 'Sarfa',
+    tagline: 'Expenses, income and savings<br>in one simple app',
+    heads: {
+      overview: { lines: ['See where', 'your money goes'] },
+      add: { lines: ['Type “12.50 lunch”.', 'Sarfa sorts it out.'] },
+      receipt: { lines: ['Snap a receipt.', 'The form fills itself.'], badge: 'Sarfa Pro' },
+      paste: { lines: ['Paste a list from Notes.', 'Every line, sorted.'] },
+    },
+    privacy: ['No sign-up.', 'No internet.', 'No ads.'],
+    privacySub: 'Your records never leave your phone.',
+    sub: 'Expense tracker',
+    langs: 'Русский · Тоҷикӣ · Oʻzbekcha · English',
+    cta: 'Free on iPhone and Android',
+    cuts: {
+      // 3.50–3.65: the development build's "Downloading" bar; 89.05–94.55: iOS's paste permission alert
+      overview: [[2.35, 3.45, 1], [3.72, 5.9, 1], [9.95, 13.95, 1.6]],
+      add: [[26.3, 28.3, 1], [35.38, 35.62, 0.16], [35.62, 36.3, 1], [36.85, 37.95, 1]],
+      receipt: [[59.5, 60.85, 1.4], [65.85, 67.45, 1], [70.85, 71.85, 1], [77.4, 79.7, 1], [85.45, 86.3, 1]],
+      paste: [[87.4, 89.03, 1], [94.58, 96.6, 1], [102.15, 103.35, 1]],
+    },
+    taps: [[26.55, 638, 1356], [27.85, 360, 697], [37.05, 637, 171], [66.1, 360, 219], [67.3, 360, 807],
+           [77.55, 119, 355], [85.6, 360, 1415], [87.55, 360, 118], [88.97, 360, 861], [102.3, 360, 1496]],
+  },
+  ru: {
+    name: 'Сарфа',
+    tagline: 'Расходы, доходы и накопления<br>в одном простом приложении',
+    heads: {
+      overview: { lines: ['Видно, куда', 'уходят деньги'] },
+      add: { lines: ['Напишите «38 обед» —', 'Сарфа разложит сама'] },
+      receipt: { lines: ['Сфотографируйте чек —', 'форма заполнится сама'], badge: 'Сарфа Pro' },
+      paste: { lines: ['Вставьте список из заметок —', 'каждая строка на месте'] },
+    },
+    privacy: ['Без регистрации.', 'Без интернета.', 'Без рекламы.'],
+    privacySub: 'Записи никогда не покидают телефон.',
+    sub: 'Расходы и доходы',
+    langs: 'Русский · Тоҷикӣ · Oʻzbekcha · English',
+    cta: 'Бесплатно для iPhone и Android',
+    // 3.50–3.65: "Downloading" bar; 29.4–31.4: long press and Paste menu (Cyrillic can't be typed
+    // into the Simulator, so the description was pasted); 79.9–91.4: iOS's paste permission alert
+    cuts: {
+      overview: [[2.35, 3.42, 1], [3.72, 5.9, 1], [18.4, 22.3, 1.6]],
+      add: [[27.45, 29.4, 1], [31.42, 33.0, 1], [39.75, 40.9, 1]],
+      receipt: [[41.75, 43.15, 1.4], [47.8, 48.7, 1], [54.05, 54.75, 1], [57.35, 58.4, 1], [65.15, 67.6, 1], [72.3, 73.2, 1]],
+      paste: [[73.6, 75.0, 1], [78.9, 79.86, 1], [91.45, 94.2, 1]],
+    },
+    taps: [[27.62, 638, 1356], [29.3, 360, 697], [40.1, 627, 171], [48.12, 360, 219], [54.32, 360, 807],
+           [65.35, 119, 380], [72.5, 360, 1415], [73.75, 360, 118], [79.8, 360, 861]],
+  },
+}[LANG];
+if (q.get('cuts')) L.cuts = JSON.parse(q.get('cuts'));
+if (q.get('taps')) L.taps = JSON.parse(q.get('taps'));
+const CLIP = q.get('clip') || `clips/${LANG}-take1.mp4`;
+
+// ---------- timeline ----------
+const PHONE_IN = 2.35;
+const SCENES = ['overview', 'add', 'receipt', 'paste'];
+const pieces = [], scene = {};
+let cursor = PHONE_IN;
+for (const name of SCENES) {
+  scene[name] = { start: cursor };
+  for (const [s0, s1, rate] of L.cuts[name]) {
+    const d = (s1 - s0) / rate;
+    pieces.push({ t0: cursor, t1: cursor + d, s0, s1, rate, name });
+    cursor += d;
+  }
+  scene[name].end = cursor;
+}
+scene.overview.start = 2.85; // its headline waits for the intro to clear
+const PHONE_OUT = cursor;
+const PRIVACY = PHONE_OUT + 0.15;
+const OUTRO = PRIVACY + 3.9;
+const DURATION = OUTRO + 4.6;
+window.DURATION = DURATION;
+window.TIMES = { PHONE_IN, PHONE_OUT, PRIVACY, OUTRO, DURATION, scenes: scene };
+
+// Each tap lands at the composition time its recording second plays at.
+const taps = [];
+for (const [s, x, y] of L.taps) {
+  const p = pieces.find((p) => s >= p.s0 && s < p.s1);
+  if (p) taps.push({ t: p.t0 + (s - p.s0) / p.rate, x: x * 572 / 722, y: y * 1242 / 1568 });
+}
+window.TIMES.taps = taps.map((t) => t.t);
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, d) => clamp((t - a) / d);
+const eOut = (x) => 1 - Math.pow(1 - x, 3);
+const eIn = (x) => x * x * x;
+const eInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x, s = 1.4) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const $ = (id) => document.getElementById(id);
+const set = (el, css) => Object.assign(el.style, css);
+
+// ---------- build text ----------
+$('word').textContent = L.name;
+$('tagline').innerHTML = L.tagline;
+$('oname').textContent = L.name;
+$('osub').textContent = L.sub;
+$('olangs').textContent = L.langs;
+$('octa').firstElementChild.textContent = L.cta;
+$('psub').textContent = L.privacySub;
+L.privacy.forEach((s, i) => { $('p' + i).textContent = s; $('p' + i).style.top = 690 + i * 165 + 'px'; });
+
+const heads = {};
+for (const name of SCENES) {
+  const h = L.heads[name];
+  const box = document.createElement('div');
+  box.className = 'scene-head';
+  if (h.badge) box.innerHTML += `<div class="badge">${h.badge}</div>`;
+  h.lines.forEach((s, i) => { box.innerHTML += `<div class="line"><span class="${i === 1 ? 'accent' : ''}">${s}</span></div>`; });
+  $('head').appendChild(box);
+  heads[name] = box;
+}
+function fit() {
+  for (const box of Object.values(heads)) {
+    for (const span of box.querySelectorAll('.line > span')) {
+      const w = span.getBoundingClientRect().width;
+      if (w > 960) span.style.fontSize = (84 * 960) / w + 'px';
+    }
+  }
+  for (const el of document.querySelectorAll('.pline')) {
+    const w = el.scrollWidth;
+    if (w > 1000) el.style.fontSize = (118 * 1000) / w + 'px';
+  }
+}
+
+const tapEls = taps.map(() => {
+  const el = document.createElement('div');
+  el.className = 'tap';
+  $('taps').appendChild(el);
+  return el;
+});
+
+// ---------- video ----------
+const vA = $('vA'), vB = $('vB');
+vA.src = CLIP; vB.src = CLIP;
+const loaded = (v) => new Promise((r) => (v.readyState >= 2 ? r() : v.addEventListener('loadeddata', r, { once: true })));
+function seekVideo(v, s) {
+  s = clamp(s, 0, v.duration - 0.02);
+  if (Math.abs(v.currentTime - s) < 1e-4 && !v.seeking) return Promise.resolve();
+  return new Promise((r) => { v.addEventListener('seeked', r, { once: true }); v.currentTime = s; });
+}
+const XF = 0.16;
+function sourceAt(t) {
+  let i = pieces.findIndex((p) => t >= p.t0 && t < p.t1);
+  if (i < 0) i = t < pieces[0].t0 ? 0 : pieces.length - 1;
+  const p = pieces[i];
+  const a = clamp(p.s0 + (t - p.t0) * p.rate, p.s0, p.s1);
+  let b = null, mix = 1;
+  const prev = pieces[i - 1];
+  if (prev && t - p.t0 < XF && Math.abs(prev.s1 - p.s0) > 0.05) {
+    b = prev.s1 + (t - p.t0) * prev.rate;
+    mix = eInOut((t - p.t0) / XF);
+  }
+  return { a, b, mix };
+}
+
+// ---------- frame ----------
+function draw(t) {
+  // background drift
+  set($('b1'), { left: 380 + Math.sin(t * 0.21) * 90 + 'px', top: -380 + Math.cos(t * 0.17) * 70 + 'px' });
+  set($('b2'), { left: -560 + Math.cos(t * 0.19) * 80 + 'px', top: 520 + Math.sin(t * 0.23) * 110 + 'px' });
+  set($('b3'), { left: 420 + Math.sin(t * 0.16 + 1) * 90 + 'px', top: 1150 + Math.cos(t * 0.2) * 90 + 'px' });
+
+  // intro: the brand ring draws itself as one stroke, then the name and the line
+  const g = eInOut(prog(t, 0.15, 1.15));
+  const parts = [0.261, 0.5, 0.239];
+  let acc = 0;
+  parts.forEach((f, i) => {
+    const local = clamp((g - acc) / f);
+    $('arc' + (i + 1)).style.strokeDashoffset = 1 - local;
+    acc += f;
+  });
+  const c1 = eBack(prog(t, 0.12, 0.3)), c2 = eBack(prog(t, 1.2, 0.3));
+  $('cap1').setAttribute('r', 75 * c1);
+  $('cap2').setAttribute('r', 75 * c2);
+  const out = eIn(prog(t, 2.2, 0.55));
+  set($('ring'), { transform: `translateY(${-out * 160}px) rotate(${(1 - eOut(prog(t, 0.1, 1.4))) * -40}deg) scale(${0.85 + 0.15 * eOut(prog(t, 0.1, 1.2)) - out * 0.1})`, opacity: 1 - out });
+  const w = eOut(prog(t, 0.95, 0.6));
+  set($('word'), { opacity: w * (1 - out), transform: `translateY(${(1 - w) * 50 - out * 160}px)` });
+  const tg = eOut(prog(t, 1.25, 0.6));
+  set($('tagline'), { opacity: tg * (1 - out), transform: `translateY(${(1 - tg) * 40 - out * 160}px)` });
+  $('intro').style.display = t < 2.8 ? 'block' : 'none';
+
+  // phone in, float, out
+  const pin = eOut(prog(t, PHONE_IN, 0.85));
+  const pout = eIn(prog(t, PHONE_OUT - 0.1, 0.6));
+  let bump = 0;
+  for (const name of SCENES.slice(1)) {
+    const x = prog(t, scene[name].start - 0.05, 0.45);
+    if (x > 0 && x < 1) bump = Math.sin(Math.PI * x);
+  }
+  const py = (1 - pin) * 1500 + pout * 1600 + Math.sin(t * 1.3) * 5;
+  const ps = (0.9 + 0.1 * pin) * (1 - 0.08 * pout) * (1 + 0.012 * bump);
+  set($('phone'), { transform: `translateY(${py}px) rotate(${(1 - pin) * -5}deg) scale(${ps})`, display: t > PHONE_IN - 0.05 && pout < 1 ? 'block' : 'none' });
+
+  // headlines: lines rise in, then lift away
+  for (const name of SCENES) {
+    const { start, end } = scene[name];
+    const box = heads[name];
+    const visible = t > start - 0.05 && t < end + 0.05;
+    box.style.display = visible ? 'flex' : 'none';
+    if (!visible) continue;
+    const exitP = eIn(prog(t, end - 0.32, 0.3));
+    [...box.children].forEach((el, i) => {
+      const inP = eOut(prog(t, start + 0.05 + i * 0.09, 0.5));
+      const inner = el.classList.contains('badge') ? el : el.firstElementChild;
+      const lift = el.classList.contains('badge') ? 30 : 110;
+      set(inner, { transform: `translateY(${(1 - inP) * lift - exitP * 60}px)`, opacity: inP * (1 - exitP) });
+    });
+  }
+
+  // taps: a soft ring that blooms where the finger lands
+  taps.forEach((tap, i) => {
+    const el = tapEls[i];
+    const x = (t - tap.t + 0.08) / 0.55;
+    if (x < 0 || x > 1) { el.style.display = 'none'; return; }
+    const r = 24 + 26 * eOut(x);
+    set(el, { display: 'block', left: tap.x - r + 'px', top: tap.y - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px',
+      background: `rgba(255,255,255,${0.45 * (1 - x)})`, border: `3px solid rgba(0,70,60,${0.35 * (1 - x)})`,
+      boxShadow: `0 0 0 ${6 * eOut(x)}px rgba(255,255,255,${0.25 * (1 - x)})` });
+  });
+
+  // privacy
+  const pv = t > PRIVACY - 0.05 && t < OUTRO + 0.1;
+  $('privacy').style.display = pv ? 'block' : 'none';
+  if (pv) {
+    const pexit = eIn(prog(t, OUTRO - 0.35, 0.35));
+    const sp = prog(t, PRIVACY + 0.05, 0.9);
+    $('shieldPath').style.strokeDashoffset = 1 - eInOut(sp);
+    $('shieldTick').style.strokeDashoffset = 1 - eOut(prog(t, PRIVACY + 0.75, 0.4));
+    set($('shield'), { opacity: (1 - pexit) * eOut(prog(t, PRIVACY, 0.3)), transform: `scale(${0.8 + 0.2 * eBack(prog(t, PRIVACY, 0.6))})` });
+    L.privacy.forEach((_, i) => {
+      const p = eOut(prog(t, PRIVACY + 0.35 + i * 0.32, 0.55));
+      set($('p' + i), { opacity: p * (1 - pexit), transform: `translateY(${(1 - p) * 70 - pexit * 50}px) scale(${0.94 + 0.06 * p})` });
+    });
+    const s = eOut(prog(t, PRIVACY + 1.5, 0.6));
+    set($('psub'), { opacity: s * (1 - pexit), transform: `translateY(${(1 - s) * 30 - pexit * 50}px)` });
+  }
+
+  // outro
+  const ov = t > OUTRO - 0.05;
+  $('outro').style.display = ov ? 'block' : 'none';
+  if (ov) {
+    const ic = prog(t, OUTRO, 0.7);
+    set($('icon'), { opacity: eOut(clamp(ic * 2)), transform: `translateY(${Math.sin(t * 1.3) * 4}px) scale(${0.55 + 0.45 * eBack(ic, 1.7)})` });
+    const items = [['oname', 0.3, 50], ['osub', 0.45, 40], ['olangs', 0.65, 30], ['octa', 0.85, 40]];
+    for (const [id, d, dy] of items) {
+      const p = eOut(prog(t, OUTRO + d, 0.6));
+      set($(id), { opacity: p, transform: `translateY(${(1 - p) * dy}px)` });
+    }
+    const pulse = prog(t, OUTRO + 1.9, 0.9);
+    $('octa').firstElementChild.style.transform = `scale(${1 + 0.04 * Math.sin(Math.PI * pulse)})`;
+  }
+  $('fade').style.opacity = eIn(prog(t, DURATION - 0.45, 0.45));
+}
+
+window.seek = async (t) => {
+  draw(t);
+  const showPhone = t > PHONE_IN - 0.05 && t < PHONE_OUT + 0.6;
+  if (!showPhone) return;
+  const { a, b, mix } = sourceAt(t);
+  vA.style.opacity = mix;
+  vB.style.display = b == null ? 'none' : 'block';
+  await Promise.all([seekVideo(vA, a), b == null ? null : seekVideo(vB, b)]);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+};
+
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([loaded(vA), loaded(vB), new Promise((r) => { const i = $('icon').querySelector('img'); i.complete ? r() : i.onload = r; })]);
+  fit();
+})();
+if (q.get('still') != null) window.done = window.ready.then(() => window.seek(Number(q.get('still'))));
+</script>
+<script src="audio.js"></script>
+</body>
+</html>

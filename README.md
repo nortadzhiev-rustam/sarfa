@@ -126,6 +126,7 @@ The first build asks you to sign in with your Apple ID (and creates the App Stor
 - **Fill in App Store Connect yourself**: App Review contact (name, email, phone) and pricing/availability. Review note to paste: "Сарфа works fully offline: no account, no sign-in, no network except the App Store for the Pro purchase. Tap + to add a record, or «Вставить заметку» / “Paste a note” on the overview to paste a list such as “150 - taxi”. The gear on the overview opens Settings (Сарфа Pro, app lock, export and backup, language and currency)." Add the Pro note from "Selling it" above.
 - **Icon**: source `assets/icon.svg`; `assets/icon.png` (opaque) and `assets/icon-dark.png` (transparent) are the iOS light and dark icons.
 - **Header and search-results artwork** (iOS 27 product page): `store/creative/{ru,en-US}/header.png` (3840×1646) and `search-results.png` (3840×2560), opaque PNG. Text and key art stay inside Apple's art safe area. Source `store/creative/creative.html`; regenerate with `store/creative/render.sh` (needs Google Chrome). `eas metadata` doesn't upload these, so add them in App Store Connect → the version's Product Page Information → Header and Search Results.
+- **Promo video** (social, not an App Store preview): `store/promo/{en-US,ru}/sarfa-promo.mp4`, 1080×1920, about 34 s, real Simulator footage with titles and original music. How it's made and re-rendered: `store/promo/README.md`.
 
 ## Releasing to Google Play
 

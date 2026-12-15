@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1200px; height: 1600px; overflow: hidden; }
+body {
+  background: radial-gradient(120% 90% at 30% 20%, #cdb89a 0%, #a98d6b 55%, #8a7052 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+body::after { content: ''; position: fixed; inset: 0; opacity: .18; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(92deg, rgba(60,40,20,.25) 0 2px, transparent 2px 9px),
+              repeating-linear-gradient(88deg, rgba(60,40,20,.12) 0 1px, transparent 1px 23px); }
+.paper {
+  width: 640px; padding: 56px 52px 70px; background: #fbfaf6;
+  transform: rotate(-2.2deg); box-shadow: 0 30px 60px rgba(40,25,10,.45), 0 4px 10px rgba(40,25,10,.25);
+  font-family: "Menlo", "Courier New", monospace; color: #222; font-size: 25px; line-height: 1.5;
+}
+.c { text-align: center; } .b { font-weight: 700; } .big { font-size: 38px; letter-spacing: 2px; }
+.row { display: flex; justify-content: space-between; }
+hr { border: 0; border-top: 3px dashed #777; margin: 18px 0; }
+.total { font-size: 34px; font-weight: 700; }
+.bar { height: 70px; margin-top: 26px; background: repeating-linear-gradient(90deg,#222 0 3px,transparent 3px 6px,#222 6px 8px,transparent 8px 13px,#222 13px 17px,transparent 17px 19px); }
+</style></head><body><div class="paper" id="p"></div>
+<script>
+const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const d = ru ? {
+  shop: 'ЗЕЛЁНЫЙ МАРКЕТ', addr: 'ул. Рудаки, 48', tel: 'Тел. 44 600 1020',
+  head: 'КАССОВЫЙ ЧЕК',
+  items: [['Хлеб', '6,50'], ['Молоко 1 л', '12,00'], ['Сыр', '38,90'], ['Яблоки 1,2 кг', '21,60'], ['Рис 2 кг', '32,00'], ['Чай зелёный', '24,40']],
+  total: ['ИТОГО', '135,40'], pay: [['Картой', '135,40']], date: 'Дата 15.12.2026  09:38', thanks: 'СПАСИБО ЗА ПОКУПКУ!',
+} : {
+  shop: 'GREEN MARKET', addr: '48 Rudaki Ave', tel: 'Tel. 44 600 1020',
+  head: 'SALES RECEIPT',
+  items: [['Bread', '2.40'], ['Milk 1L', '1.90'], ['Cheddar cheese', '6.80'], ['Apples 1.2 kg', '3.60'], ['Rice 2 kg', '4.20'], ['Green tea', '4.50']],
+  total: ['TOTAL', '23.40'], pay: [['Card', '23.40']], date: 'Date 15.12.2026  09:38', thanks: 'THANK YOU!',
+};
+const row = ([a, b], cls = '') => `<div class="row ${cls}"><span>${a}</span><span>${b}</span></div>`;
+document.getElementById('p').innerHTML = `
+  <div class="c b big">${d.shop}</div><div class="c">${d.addr}</div><div class="c">${d.tel}</div><hr>
+  <div class="c b">${d.head}</div><hr>
+  ${d.items.map(i => row(i)).join('')}<hr>
+  ${row(d.total, 'total')}<hr>
+  ${d.pay.map(i => row(i)).join('')}
+  <div style="margin-top:14px">${d.date}</div><hr>
+  <div class="c b">${d.thanks}</div><div class="bar"></div>`;
+</script></body></html>
