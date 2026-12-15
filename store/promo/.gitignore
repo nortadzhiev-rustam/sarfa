@@ -1,0 +1,5 @@
+# Raw Simulator footage (~80 MB a take) and render byproducts; render.sh makes them again.
+clips/
+.build/
+rec.pid
+rec.log
