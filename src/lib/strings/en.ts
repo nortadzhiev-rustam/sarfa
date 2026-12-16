@@ -199,7 +199,7 @@ export const en: Strings = {
     buy: (price) => `Buy for ${price}`,
     buyNoPrice: 'Buy Pro',
     loadingPrice: 'Getting the price from the store…',
-    noPrice: 'The store didn’t answer. Check your internet connection and open this screen again.',
+    noPrice: 'The store didn’t answer. Check your internet connection and try again.',
     unavailable: 'Pro can be bought in the App Store or Google Play version.',
     pending: 'Your payment is still being confirmed. Pro turns on by itself once it goes through.',
     restore: 'Restore purchase',

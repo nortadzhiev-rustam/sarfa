@@ -88,7 +88,8 @@ export default function ProScreen() {
             label={price ? s.pro.buy(price) : s.pro.buyNoPrice}
             icon="star"
             onPress={buy}
-            disabled={!STORE_AVAILABLE || !price || buying}
+            // No price yet still lets Buy try: it asks the store again and says what went wrong.
+            disabled={!STORE_AVAILABLE || buying}
           />
           {buying && <ActivityIndicator color={t.accent} />}
           {note && <Text style={[styles.note, { color: t.muted }]}>{note}</Text>}

@@ -194,7 +194,7 @@ export const uz: Strings = {
     buy: (price) => `${price} evaziga sotib olish`,
     buyNoPrice: 'Pro sotib olish',
     loadingPrice: 'Doʻkondan narx olinmoqda…',
-    noPrice: 'Doʻkon javob bermadi. Internetni tekshiring va bu sahifani qayta oching.',
+    noPrice: 'Doʻkon javob bermadi. Internetni tekshiring va qayta urinib koʻring.',
     unavailable: 'Pro ni App Store yoki Google Play versiyasida sotib olish mumkin.',
     pending: 'Toʻlov hali tasdiqlanmoqda. U oʻtishi bilan Pro oʻzi yoqiladi.',
     restore: 'Xaridni tiklash',
